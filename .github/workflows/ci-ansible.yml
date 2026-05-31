@@ -1,0 +1,24 @@
+name: Ansible Tests
+on:
+  push:
+    paths: [ansible/**]
+  pull_request:
+    paths: [ansible/**]
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install ansible-lint
+      - run: ansible-lint ansible/
+
+  molecule:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        role: [common, docker, ollama, gitea, traefik]
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install molecule molecule-plugins[docker] ansible
+      - run: cd ansible/roles/${{ matrix.role }} && molecule test

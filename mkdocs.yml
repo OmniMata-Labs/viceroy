@@ -1,0 +1,72 @@
+site_name: Viceroy
+site_description: Self-hosted AI infrastructure platform
+repo_url: https://github.com/OmniMata-Labs/viceroy
+repo_name: OmniMata-Labs/viceroy
+docs_dir: docs
+
+theme:
+  name: material
+  palette:
+    - scheme: default
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - scheme: slate
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.expand
+    - navigation.top
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - content.code.annotate
+
+plugins:
+  - search
+  - minify:
+      minify_html: true
+
+markdown_extensions:
+  - admonition
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - attr_list
+  - tables
+  - toc:
+      permalink: true
+
+nav:
+  - Home: index.md
+  - Getting Started:
+    - Prerequisites: getting-started/prerequisites.md
+    - Secrets Setup: getting-started/secrets-setup.md
+    - Config Organization: getting-started/config-organization.md
+    - Single Node: getting-started/single-node.md
+    - Multi-Node: getting-started/multi-node.md
+    - Apple Silicon (Standalone): getting-started/apple-silicon-standalone.md
+    - Apple Silicon (Hybrid): getting-started/apple-silicon-hybrid.md
+  - Architecture:
+    - Overview: architecture/overview.md
+    - Network: architecture/network.md
+    - Services: architecture/services.md
+    - Security: architecture/security.md
+    - Decisions: architecture/decisions/README.md
+  - Operations:
+    - Runbooks: operations/runbooks/README.md
+  - Hardware:
+    - Requirements: hardware/requirements.md
+    - Tiers: hardware/tiers.md
+  - NetBoot:
+    - Overview: netboot/overview.md
+    - Tinkerbell: netboot/tinkerbell.md
+  - Licensing: licensing.md
+  - FAQ: faq-licensing.md

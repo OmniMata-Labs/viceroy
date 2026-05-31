@@ -29,12 +29,12 @@ ssh root@<proxmox-host> "pct exec <ollama-vmid> -- nvidia-smi"
 
 Note the available VRAM. Common model sizes:
 
-| Model | Parameters | VRAM Required |
-|-------|-----------|---------------|
-| llama3.1:8b | 8B | ~5 GB |
-| qwen2.5-coder:7b | 7B | ~4 GB |
-| deepseek-r1:14b | 14B | ~9 GB |
-| llama3.1:70b | 70B | ~40 GB |
+| Model            | Parameters | VRAM Required |
+|------------------|-----------:|--------------:|
+| llama3.1:8b      |         8B |         ~5 GB |
+| qwen2.5-coder:7b |         7B |         ~4 GB |
+| deepseek-r1:14b  |        14B |         ~9 GB |
+| llama3.1:70b     |        70B |        ~40 GB |
 
 **Verify:** Available VRAM exceeds the model's requirement.
 

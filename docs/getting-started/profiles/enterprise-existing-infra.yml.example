@@ -1,0 +1,267 @@
+# Viceroy Profile: Enterprise Existing Infrastructure
+# Uses external auth, database, DNS, and monitoring.
+# Best for: Organizations with existing infrastructure services.
+#
+# Copy to config.yml and customize:
+#   cp docs/getting-started/profiles/enterprise-existing-infra.yml.example config.yml
+
+viceroy:
+  name: viceroy
+  display_name: "Viceroy AI Platform"
+  domain: ai.company.com      # Your company domain
+  timezone: America/New_York
+  deployment_model: multi-node
+
+license:
+  key: { from_env: VICEROY_LICENSE_KEY }
+  validation: online
+
+infrastructure:
+  provider: proxmox
+  proxmox:
+    subscription:
+      enterprise: true
+      key: { from_env: PROXMOX_SUBSCRIPTION_KEY }
+    cluster:
+      enabled: true
+      name: "ai-cluster"
+      links:
+        - interface: "10.100.0.0/24"
+          priority: 0
+        - interface: "10.100.10.0/24"
+          priority: 1
+      quorum:
+        type: none           # 3+ nodes, native quorum
+    nodes:
+      - name: ai-node01
+        address: "10.100.0.1"
+        role: primary
+        gpu: true
+      - name: ai-node02
+        address: "10.100.0.2"
+        role: secondary
+        gpu: true
+      - name: ai-node03
+        address: "10.100.0.3"
+        role: secondary
+        gpu: false
+
+network:
+  management:
+    cidr: "10.100.0.0/24"
+    gateway: "10.100.0.1"
+    bridge: vmbr0
+  services:
+    cidr: "10.100.1.0/24"
+    gateway: "10.100.1.1"
+    bridge: vmbr1
+  agents:
+    cidr: "10.100.2.0/24"
+    bridge: vmbr2
+  dns_upstream:
+    - "10.1.0.53"            # Corporate DNS
+    - "10.1.0.54"
+
+hardware:
+  tier: 3
+  gpu:
+    vendor: nvidia
+    vram_gb: 80              # A100 80GB
+    devices:
+      - /dev/nvidia0
+      - /dev/nvidiactl
+      - /dev/nvidia-uvm
+      - /dev/nvidia-uvm-tools
+
+# ── External services — Viceroy connects, does not deploy ────────────────
+components:
+  auth:
+    mode: external
+    external:
+      issuer_url: "https://login.company.com/realms/main"
+      provider: oidc
+
+  reverse_proxy:
+    mode: external
+    external:
+      provider: nginx
+      config_output_path: /etc/nginx/conf.d/viceroy
+
+  remote_access:
+    mode: external
+    external:
+      notes: "Corporate VPN provides access to all Viceroy networks"
+
+  dns:
+    mode: external
+    external:
+      servers:
+        - "10.1.0.53"
+      provider: bind9
+
+  object_storage:
+    mode: external
+    external:
+      endpoint: "https://s3.company.com"
+      bucket: ai-platform
+      region: us-east-1
+      credentials:
+        access_key: { from_env: S3_ACCESS_KEY }
+        secret_key: { from_env: S3_SECRET_KEY }
+
+  database:
+    mode: external
+    external:
+      host: "pgcluster.company.com"
+      port: 5432
+      ssl_mode: verify-full
+      admin_credentials:
+        username: { from_env: DB_ADMIN_USER }
+        password: { from_env: DB_ADMIN_PASSWORD }
+
+  monitoring:
+    mode: external
+    external:
+      prometheus_remote_write: "https://prometheus.company.com/api/v1/write"
+      loki_url: "https://loki.company.com"
+      grafana_url: "https://grafana.company.com"
+      scrape_mode: pull
+
+  version_control:
+    mode: external
+    external:
+      provider: gitlab
+      url: "https://gitlab.company.com"
+      org: ai-team
+      repo: viceroy-config
+      token: { from_env: GIT_TOKEN }
+
+  ci:
+    mode: external
+    external:
+      provider: gitlab_ci
+
+  backup:
+    mode: external
+    external:
+      provider: veeam
+      notes: "Managed by infrastructure team"
+
+  secrets:
+    mode: vault
+    # vault:
+    #   url: "https://vault.company.com"
+    #   namespace: ai-platform
+    #   auth_method: approle
+    #   token: { from_env: VAULT_TOKEN }
+
+gateway:
+  models:
+    pull_on_setup:
+      - llama3.1:70b
+      - qwen2.5-coder:32b
+      - deepseek-r1:32b
+    embedding: nomic-embed-text
+  routing:
+    strategy: least-busy
+    fallback_chain:
+      - local
+      - commercial
+    budgets:
+      daily_usd_limit: 100.00
+      on_limit: warn
+  commercial_apis:
+    anthropic:
+      enabled: true
+      api_key: { from_env: ANTHROPIC_API_KEY }
+      models:
+        - claude-opus-4-5
+        - claude-sonnet-4-6
+    openai:
+      enabled: true
+      api_key: { from_env: OPENAI_API_KEY }
+      models:
+        - gpt-4o
+        - gpt-4o-mini
+
+agent:
+  sandbox:
+    defaults:
+      cpu: 4
+      memory_mb: 4096
+      disk_gb: 40
+      ttl_minutes: 120
+    max_ttl_minutes: 480
+    network:
+      egress: deny
+  storage:
+    root: /var/lib/viceroy/workspaces
+    tiers:
+      - name: primary
+        provider: local
+        config:
+          root: /var/lib/viceroy/workspaces
+          compress: false
+      - name: object-store
+        provider: s3
+        config:
+          endpoint: "https://s3.company.com"
+          bucket: ai-platform-workspaces
+          prefix: workspaces/
+          credentials:
+            access_key: { from_env: S3_ACCESS_KEY }
+            secret_key: { from_env: S3_SECRET_KEY }
+      - name: discarded
+        provider: local
+        config:
+          root: /var/lib/viceroy/trash
+          compress: false
+        metadata:
+          grace_period_days: 90
+          auto_purge: true
+  workspace_database:
+    provider: postgresql
+    config:
+      host: "pgcluster.company.com"
+      port: 5432
+      database: viceroy_workspaces
+      pool_size: 10
+      credentials:
+        username: { from_env: WORKSPACE_DB_USER }
+        password: { from_env: WORKSPACE_DB_PASSWORD }
+
+studio:
+  defaults:
+    cpu_cores: 8
+    memory_mb: 16384
+    disk_gb: 100
+
+watch:
+  retention:
+    prometheus_days: 90
+    loki_days: 180
+  gpu_monitoring: true
+
+services:
+  services_vm:
+    ip: "10.100.1.5"
+  agents_vm:
+    ip: "10.100.1.6"
+  ollama:
+    ip: "10.100.1.10"
+    hostname: ollama
+    internal_only: true
+  litellm:
+    ip: "10.100.1.11"
+    hostname: gateway
+  open_webui:
+    ip: "10.100.1.12"
+    hostname: chat
+  open_hands:
+    ip: "10.100.1.6"
+    hostname: agent
+  coder:
+    ip: "10.100.1.21"
+    hostname: studio
+  n8n:
+    hostname: automate

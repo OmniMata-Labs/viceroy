@@ -1,0 +1,255 @@
+# Viceroy Profile: Air-Gapped
+# No internet access. All images and packages pre-cached.
+# Best for: Secure environments, classified networks, offline labs.
+#
+# Copy to config.yml and customize:
+#   cp docs/getting-started/profiles/air-gapped.yml.example config.yml
+#
+# IMPORTANT: Before deploying in an air-gapped environment, run the
+# pre-cache script on an internet-connected machine:
+#   ./scripts/air-gap-prepare.sh --config config.yml --output /path/to/usb
+#
+# Then transfer the cache directory to the air-gapped network.
+
+viceroy:
+  name: viceroy
+  display_name: "Viceroy"
+  domain: ai.internal          # Internal-only domain
+  timezone: America/Chicago
+  deployment_model: single-node
+
+license:
+  key: { from_env: VICEROY_LICENSE_KEY }
+  validation: offline          # Offline validation for air-gapped
+
+infrastructure:
+  provider: proxmox
+  proxmox:
+    subscription:
+      enterprise: false
+    cluster:
+      enabled: false
+    nodes:
+      - name: pve01
+        address: "10.0.0.1"
+        role: primary
+        gpu: true
+    storage:
+      pools:
+        - id: local-lvm
+          type: lvmthin
+          content: [images, rootdir]
+          nodes: [pve01]
+          tier: fast
+          existing: true
+        - id: local
+          type: dir
+          path: /var/lib/vz
+          content: [iso, vztmpl, backup, snippets]
+          nodes: [pve01]
+          tier: bulk
+          existing: true
+      defaults:
+        vm_disk: local-lvm
+        lxc_root: local-lvm
+        snippets: local
+        iso: local
+        templates: local
+        backups: local
+
+network:
+  management:
+    cidr: "10.0.0.0/24"
+    gateway: "10.0.0.254"
+    bridge: vmbr0
+  services:
+    cidr: "10.0.1.0/24"
+    gateway: "10.0.1.1"
+    bridge: vmbr1
+  agents:
+    cidr: "10.0.2.0/24"
+    bridge: vmbr2
+  dns_upstream: []             # No upstream DNS — internal only
+
+hardware:
+  tier: 1
+  gpu:
+    vendor: nvidia
+    vram_gb: 24
+    devices:
+      - /dev/nvidia0
+      - /dev/nvidiactl
+      - /dev/nvidia-uvm
+      - /dev/nvidia-uvm-tools
+
+components:
+  auth:
+    mode: internal
+    internal:
+      admin:
+        email: { from_env: AUTHENTIK_ADMIN_EMAIL }
+        password: { from_env: AUTHENTIK_ADMIN_PASSWORD }
+        token: { from_env: AUTHENTIK_BOOTSTRAP_TOKEN }
+  reverse_proxy:
+    mode: internal
+    internal:
+      # Self-signed certs — no ACME in air-gapped environments
+      acme_email: ""
+  remote_access:
+    mode: disabled             # No Tailscale without internet
+  dns:
+    mode: internal
+  object_storage:
+    mode: internal
+  database:
+    mode: internal
+  monitoring:
+    mode: internal
+  version_control:
+    mode: internal
+  ci:
+    mode: internal
+  backup:
+    mode: internal
+    internal:
+      retention:
+        daily: 14
+        weekly: 8
+        monthly: 6
+  secrets:
+    mode: sops
+
+gateway:
+  models:
+    pull_on_setup:
+      - llama3.1:8b
+      - qwen2.5-coder:7b
+    embedding: nomic-embed-text
+    # Models must be pre-cached. No internet to pull at deploy time.
+    # Pre-cache with: ollama pull <model> on an internet-connected machine,
+    # then copy ~/.ollama/models/ to the air-gapped host.
+  routing:
+    strategy: least-busy
+    fallback_chain:
+      - local                  # Local only — no commercial API access
+  # No commercial APIs — air-gapped
+  commercial_apis:
+    anthropic:
+      enabled: false
+    openai:
+      enabled: false
+
+agent:
+  sandbox:
+    defaults:
+      cpu: 2
+      memory_mb: 2048
+      disk_gb: 20
+      ttl_minutes: 60
+    max_ttl_minutes: 480
+    network:
+      egress: deny             # Always deny in air-gapped
+  storage:
+    root: /var/lib/viceroy/workspaces
+    tiers:
+      - name: primary
+        display_name: "Local NVMe"
+        provider: local
+        config:
+          root: /var/lib/viceroy/workspaces
+          compress: false
+      - name: nearline
+        display_name: "Local Archive"
+        provider: local
+        config:
+          root: /mnt/archive/viceroy/workspaces
+          compress: true
+      - name: object-store
+        display_name: "MinIO"
+        provider: s3
+        config:
+          endpoint: ""
+          bucket: viceroy-workspaces
+          prefix: workspaces/
+          credentials:
+            access_key: { from_env: MINIO_ACCESS_KEY }
+            secret_key: { from_env: MINIO_SECRET_KEY }
+      - name: discarded
+        display_name: "Trash"
+        provider: local
+        config:
+          root: /var/lib/viceroy/trash
+          compress: false
+        metadata:
+          grace_period_days: 90
+          auto_purge: true
+    policies:
+      - name: pinned
+        match:
+          pinned: true
+        action: retain
+      - name: active-conversation
+        match:
+          conversation_status: active
+        action: retain
+  workspace_database:
+    provider: sqlite
+    config:
+      path: /var/lib/viceroy/workspaces.db
+
+studio:
+  defaults:
+    cpu_cores: 4
+    memory_mb: 8192
+    disk_gb: 50
+  templates:
+    - name: ai-dev
+      display_name: "AI-Assisted Development"
+      default: true
+
+watch:
+  retention:
+    prometheus_days: 90
+    loki_days: 90
+  gpu_monitoring: true
+
+services:
+  minio:
+    ip: "10.0.0.20"
+    internal_only: true
+  pbs:
+    ip: "10.0.0.5"
+    internal_only: true
+  dns:
+    ip: "10.0.0.3"
+    internal_only: true
+  services_vm:
+    ip: "10.0.1.5"
+  agents_vm:
+    ip: "10.0.1.6"
+  ollama:
+    ip: "10.0.1.10"
+    hostname: ollama
+    internal_only: true
+  litellm:
+    ip: "10.0.1.11"
+    hostname: gateway
+  open_webui:
+    ip: "10.0.1.12"
+    hostname: chat
+  open_hands:
+    ip: "10.0.1.6"
+    hostname: agent
+  coder:
+    ip: "10.0.1.21"
+    hostname: studio
+  grafana:
+    hostname: watch
+  authentik:
+    hostname: auth
+  gitea:
+    hostname: code
+  woodpecker:
+    hostname: ci
+  n8n:
+    hostname: automate

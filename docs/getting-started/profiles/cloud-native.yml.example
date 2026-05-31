@@ -1,0 +1,238 @@
+# Viceroy Profile: Cloud Native
+# Deploys on AWS, Azure, or GCP instead of Proxmox.
+# Best for: Teams without on-premises hardware.
+#
+# Copy to config.yml and customize:
+#   cp docs/getting-started/profiles/cloud-native.yml.example config.yml
+#
+# Note: This example uses AWS. Replace the infrastructure section for Azure or GCP.
+# Agent sandboxes use cloud VMs instead of LXC containers.
+
+viceroy:
+  name: viceroy
+  display_name: "Viceroy"
+  domain: ai.example.com      # Your domain
+  timezone: UTC
+  deployment_model: single-node
+
+license:
+  key: ""
+  validation: none
+
+infrastructure:
+  provider: aws
+
+  aws:
+    region: us-east-1
+    availability_zones: [us-east-1a, us-east-1b]
+    vpc_id: ""                 # Leave empty to create a new VPC
+    credentials:
+      access_key: { from_env: AWS_ACCESS_KEY_ID }
+      secret_key: { from_env: AWS_SECRET_ACCESS_KEY }
+
+  # ── Azure alternative ──────────────────────────────────────────────────
+  # provider: azure
+  # azure:
+  #   subscription_id: { from_env: AZURE_SUBSCRIPTION_ID }
+  #   tenant_id: { from_env: AZURE_TENANT_ID }
+  #   resource_group: viceroy-rg
+  #   region: eastus
+  #   credentials:
+  #     client_id: { from_env: AZURE_CLIENT_ID }
+  #     client_secret: { from_env: AZURE_CLIENT_SECRET }
+
+  # ── GCP alternative ────────────────────────────────────────────────────
+  # provider: gcp
+  # gcp:
+  #   project: "my-project"
+  #   region: us-central1
+  #   zone: us-central1-a
+  #   credentials:
+  #     key_file: { from_env: GOOGLE_APPLICATION_CREDENTIALS }
+
+network:
+  management:
+    cidr: "10.0.0.0/24"
+    gateway: "10.0.0.1"
+    bridge: vmbr0
+  services:
+    cidr: "10.0.1.0/24"
+    gateway: "10.0.1.1"
+    bridge: vmbr1
+  agents:
+    cidr: "10.0.2.0/24"
+    bridge: vmbr2
+  dns_upstream:
+    - "1.1.1.1"
+
+hardware:
+  tier: 2
+  gpu:
+    vendor: nvidia
+    vram_gb: 24
+
+components:
+  auth:
+    mode: internal
+    internal:
+      admin:
+        email: { from_env: AUTHENTIK_ADMIN_EMAIL }
+        password: { from_env: AUTHENTIK_ADMIN_PASSWORD }
+        token: { from_env: AUTHENTIK_BOOTSTRAP_TOKEN }
+  reverse_proxy:
+    mode: internal
+    internal:
+      acme_email: { from_env: ACME_EMAIL }
+  remote_access:
+    mode: disabled
+  dns:
+    mode: external
+    external:
+      servers: []
+      provider: route53
+  object_storage:
+    mode: external
+    external:
+      # Use native S3 (no endpoint needed for AWS)
+      bucket: viceroy-state
+      region: us-east-1
+      credentials:
+        access_key: { from_env: AWS_ACCESS_KEY_ID }
+        secret_key: { from_env: AWS_SECRET_ACCESS_KEY }
+  database:
+    mode: external
+    external:
+      host: { from_env: RDS_ENDPOINT }
+      port: 5432
+      ssl_mode: require
+      admin_credentials:
+        username: { from_env: DB_ADMIN_USER }
+        password: { from_env: DB_ADMIN_PASSWORD }
+  monitoring:
+    mode: internal
+  version_control:
+    mode: external
+    external:
+      provider: github
+      org: my-org
+      repo: viceroy-config
+      token: { from_env: GIT_TOKEN }
+  ci:
+    mode: external
+    external:
+      provider: github_actions
+  backup:
+    mode: disabled
+  secrets:
+    mode: aws_secrets_manager
+    # aws_secrets_manager:
+    #   region: us-east-1
+    #   prefix: viceroy/
+
+gateway:
+  models:
+    pull_on_setup:
+      - llama3.1:8b
+      - qwen2.5-coder:7b
+    embedding: nomic-embed-text
+  routing:
+    strategy: least-busy
+    fallback_chain:
+      - local
+      - commercial
+  commercial_apis:
+    anthropic:
+      enabled: true
+      api_key: { from_env: ANTHROPIC_API_KEY }
+      models:
+        - claude-sonnet-4-6
+    openai:
+      enabled: true
+      api_key: { from_env: OPENAI_API_KEY }
+      models:
+        - gpt-4o
+
+agent:
+  sandbox:
+    defaults:
+      cpu: 2
+      memory_mb: 2048
+      disk_gb: 20
+      ttl_minutes: 60
+    max_ttl_minutes: 480
+    network:
+      egress: deny
+  storage:
+    root: /var/lib/viceroy/workspaces
+    tiers:
+      - name: primary
+        provider: local
+        config:
+          root: /var/lib/viceroy/workspaces
+          compress: false
+      - name: object-store
+        provider: s3
+        config:
+          bucket: viceroy-workspaces
+          prefix: workspaces/
+          credentials:
+            access_key: { from_env: AWS_ACCESS_KEY_ID }
+            secret_key: { from_env: AWS_SECRET_ACCESS_KEY }
+      - name: discarded
+        provider: local
+        config:
+          root: /var/lib/viceroy/trash
+          compress: false
+        metadata:
+          grace_period_days: 30
+          auto_purge: true
+  workspace_database:
+    provider: postgresql
+    config:
+      host: { from_env: RDS_ENDPOINT }
+      port: 5432
+      database: viceroy_workspaces
+      pool_size: 5
+      credentials:
+        username: { from_env: WORKSPACE_DB_USER }
+        password: { from_env: WORKSPACE_DB_PASSWORD }
+
+studio:
+  defaults:
+    cpu_cores: 4
+    memory_mb: 8192
+    disk_gb: 50
+
+watch:
+  retention:
+    prometheus_days: 30
+    loki_days: 60
+  gpu_monitoring: true
+
+services:
+  services_vm:
+    ip: "10.0.1.5"
+  agents_vm:
+    ip: "10.0.1.6"
+  ollama:
+    ip: "10.0.1.10"
+    hostname: ollama
+    internal_only: true
+  litellm:
+    ip: "10.0.1.11"
+    hostname: gateway
+  open_webui:
+    ip: "10.0.1.12"
+    hostname: chat
+  open_hands:
+    ip: "10.0.1.6"
+    hostname: agent
+  coder:
+    ip: "10.0.1.21"
+    hostname: studio
+  grafana:
+    hostname: watch
+  authentik:
+    hostname: auth
+  n8n:
+    hostname: automate

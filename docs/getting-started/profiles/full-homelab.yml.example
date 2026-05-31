@@ -1,0 +1,383 @@
+# Viceroy Profile: Full Homelab
+# Multi-node deployment with all services enabled.
+# Best for: Enthusiast homelabs with 2+ servers and dedicated GPU hardware.
+#
+# Copy to config.yml and customize:
+#   cp docs/getting-started/profiles/full-homelab.yml.example config.yml
+
+viceroy:
+  name: viceroy
+  display_name: "Viceroy"
+  domain: lab.example.com     # Replace with your domain
+  timezone: America/Chicago
+  deployment_model: multi-node
+
+license:
+  key: ""
+  validation: none
+
+infrastructure:
+  provider: proxmox
+  proxmox:
+    subscription:
+      enterprise: false
+    cluster:
+      enabled: true
+      name: "viceroy-cluster"
+      links:
+        - interface: "10.0.0.0/24"
+          priority: 0
+      quorum:
+        type: qdevice
+        qdevice:
+          host: "10.0.0.10"    # Raspberry Pi or similar
+          port: 5403
+    nodes:
+      - name: pve01
+        address: "10.0.0.1"
+        role: primary
+        gpu: true
+      - name: pve02
+        address: "10.0.0.2"
+        role: secondary
+        gpu: false
+    storage:
+      pools:
+        - id: local-lvm
+          type: lvmthin
+          content: [images, rootdir]
+          nodes: [pve01, pve02]
+          tier: fast
+          existing: true
+        - id: local-zfs
+          type: zfspool
+          zfs_pool: rpool/data
+          content: [images, rootdir]
+          nodes: [pve01]
+          tier: fast
+          existing: true
+        - id: local
+          type: dir
+          path: /var/lib/vz
+          content: [iso, vztmpl, backup, snippets]
+          nodes: [pve01, pve02]
+          tier: bulk
+          existing: true
+        - id: nfs-shared
+          type: nfs
+          nfs:
+            server: "10.0.0.50"
+            export: /export/pve
+            options: "vers=4.1"
+          content: [images, rootdir, backup]
+          nodes: [pve01, pve02]
+          tier: standard
+          shared: true
+      zfs_datasets:
+        - pool: models
+          dataset: ollama
+          mountpoint: /models/ollama
+          compression: "off"
+          nodes: [pve01]
+        - pool: rpool
+          dataset: viceroy/workspaces
+          mountpoint: /var/lib/viceroy/workspaces
+          compression: lz4
+          nodes: [pve01]
+        - pool: rpool
+          dataset: viceroy/trash
+          mountpoint: /var/lib/viceroy/trash
+          compression: lz4
+          nodes: [pve01]
+      defaults:
+        vm_disk: local-lvm
+        lxc_root: local-lvm
+        snippets: local
+        iso: local
+        templates: local
+        backups: nfs-shared
+
+network:
+  management:
+    cidr: "10.0.0.0/24"
+    gateway: "10.0.0.254"
+    bridge: vmbr0
+  services:
+    cidr: "10.0.1.0/24"
+    gateway: "10.0.1.1"
+    bridge: vmbr1
+  agents:
+    cidr: "10.0.2.0/24"
+    bridge: vmbr2
+  dns_upstream:
+    - "1.1.1.1"
+    - "9.9.9.9"
+
+hardware:
+  tier: 2
+  gpu:
+    vendor: nvidia
+    vram_gb: 24
+    devices:
+      - /dev/nvidia0
+      - /dev/nvidiactl
+      - /dev/nvidia-uvm
+      - /dev/nvidia-uvm-tools
+
+components:
+  auth:
+    mode: internal
+    internal:
+      admin:
+        email: { from_env: AUTHENTIK_ADMIN_EMAIL }
+        password: { from_env: AUTHENTIK_ADMIN_PASSWORD }
+        token: { from_env: AUTHENTIK_BOOTSTRAP_TOKEN }
+  reverse_proxy:
+    mode: internal
+    internal:
+      acme_email: { from_env: ACME_EMAIL }
+  remote_access:
+    mode: internal
+    internal:
+      auth_key: { from_env: TAILSCALE_AUTH_KEY }
+  dns:
+    mode: internal
+  object_storage:
+    mode: internal
+  database:
+    mode: internal
+  monitoring:
+    mode: internal
+  version_control:
+    mode: internal
+  ci:
+    mode: internal
+  backup:
+    mode: internal
+    internal:
+      retention:
+        daily: 7
+        weekly: 4
+        monthly: 3
+  secrets:
+    mode: sops
+
+gateway:
+  models:
+    pull_on_setup:
+      - llama3.1:8b
+      - qwen2.5-coder:7b
+      - deepseek-r1:14b
+    embedding: nomic-embed-text
+  routing:
+    strategy: least-busy
+    fallback_chain:
+      - local
+      - commercial
+    budgets:
+      daily_usd_limit: 20.00
+      on_limit: warn
+  commercial_apis:
+    anthropic:
+      enabled: true
+      api_key: { from_env: ANTHROPIC_API_KEY }
+      models:
+        - claude-opus-4-5
+        - claude-sonnet-4-6
+    openai:
+      enabled: true
+      api_key: { from_env: OPENAI_API_KEY }
+      models:
+        - gpt-4o
+
+agent:
+  sandbox:
+    defaults:
+      cpu: 2
+      memory_mb: 2048
+      disk_gb: 20
+      ttl_minutes: 60
+    max_ttl_minutes: 480
+    max_output_gb: 10
+    network:
+      egress: deny
+    profiles:
+      default:
+        cpu: 2
+        memory_mb: 2048
+        network_egress: deny
+      coding:
+        cpu: 4
+        memory_mb: 4096
+        network_egress: deny
+        allowed_hosts:
+          - pypi.org
+          - npmjs.com
+          - github.com
+      research:
+        cpu: 2
+        memory_mb: 2048
+        network_egress: allow
+  storage:
+    root: /var/lib/viceroy/workspaces
+    alerts:
+      warn_percent: 70
+      critical_percent: 85
+    pressure_response:
+      - at_percent: 80
+        transition_to: nearline
+        target: oldest_unaccessed
+      - at_percent: 87
+        transition_to: object-store
+        target: oldest_unaccessed
+    tiers:
+      - name: primary
+        display_name: "Local NVMe"
+        provider: local
+        config:
+          root: /var/lib/viceroy/workspaces
+          compress: false
+      - name: nearline
+        display_name: "Local Archive"
+        provider: local
+        config:
+          root: /mnt/archive/viceroy/workspaces
+          compress: true
+      - name: object-store
+        display_name: "MinIO"
+        provider: s3
+        config:
+          endpoint: ""
+          bucket: viceroy-workspaces
+          prefix: workspaces/
+          credentials:
+            access_key: { from_env: MINIO_ACCESS_KEY }
+            secret_key: { from_env: MINIO_SECRET_KEY }
+      - name: discarded
+        display_name: "Trash"
+        provider: local
+        config:
+          root: /var/lib/viceroy/trash
+          compress: false
+        metadata:
+          grace_period_days: 30
+          auto_purge: true
+    policies:
+      - name: pinned
+        match:
+          pinned: true
+        action: retain
+      - name: active-conversation
+        match:
+          conversation_status: active
+        action: retain
+      - name: closed-conversation
+        match:
+          conversation_status: closed
+          age_days: { min: 1 }
+        action: transition
+        to_tier: nearline
+      - name: deleted-conversation
+        match:
+          conversation_status: deleted
+          age_days: { min: 7 }
+        action: transition
+        to_tier: object-store
+  workspace_database:
+    provider: sqlite
+    config:
+      path: /var/lib/viceroy/workspaces.db
+
+studio:
+  defaults:
+    cpu_cores: 4
+    memory_mb: 8192
+    disk_gb: 50
+  templates:
+    - name: ai-dev
+      display_name: "AI-Assisted Development"
+      default: true
+    - name: quick-task
+      display_name: "Quick Task"
+      auto_stop_minutes: 120
+      defaults:
+        cpu_cores: 2
+        memory_mb: 4096
+  ai_tools:
+    continue:
+      models:
+        - name: "Local Coder"
+          provider: litellm
+          model: "local/coding/qwen2.5-coder:7b"
+          use_for: [autocomplete]
+        - name: "Local Chat"
+          provider: litellm
+          model: "local/llama3.1:8b"
+          use_for: [chat, edit]
+    aider:
+      default_model: "local/coding/qwen2.5-coder:7b"
+
+watch:
+  retention:
+    prometheus_days: 30
+    loki_days: 60
+  gpu_monitoring: true
+  alerts:
+    disk_warn_percent: 70
+    disk_critical_percent: 85
+    gpu_temp_critical_c: 85
+    service_down_minutes: 2
+    ssl_cert_expiry_days: 14
+
+services:
+  minio:
+    ip: "10.0.0.20"
+    internal_only: true
+  pbs:
+    ip: "10.0.0.5"
+    internal_only: true
+  dns:
+    ip: "10.0.0.3"
+    internal_only: true
+  tailscale:
+    ip: "10.0.0.4"
+    internal_only: true
+  services_vm:
+    ip: "10.0.1.5"
+  agents_vm:
+    ip: "10.0.1.6"
+  ollama:
+    ip: "10.0.1.10"
+    hostname: ollama
+    internal_only: true
+  litellm:
+    ip: "10.0.1.11"
+    hostname: gateway
+    display_name: "AI Gateway"
+  open_webui:
+    ip: "10.0.1.12"
+    hostname: chat
+    display_name: "AI Assistant"
+  open_hands:
+    ip: "10.0.1.6"
+    hostname: agent
+    display_name: "AI Agent"
+  coder:
+    ip: "10.0.1.21"
+    hostname: studio
+    display_name: "Dev Studio"
+  grafana:
+    hostname: watch
+    display_name: "Monitoring"
+  authentik:
+    hostname: auth
+    display_name: "Identity"
+  gitea:
+    hostname: code
+    display_name: "Code"
+  woodpecker:
+    hostname: ci
+    display_name: "CI/CD"
+  n8n:
+    hostname: automate
+    display_name: "Automation"

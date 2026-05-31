@@ -1,0 +1,31 @@
+# Test infrastructure for integration tests.
+# Start with: docker compose -f tests/fixtures/docker-compose.yml up -d
+
+services:
+  minio:
+    image: "minio/minio:RELEASE.2024-10-02T17-50-41Z"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    command: server /data --console-address ":9001"
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  postgres:
+    image: "postgres:16.4-alpine"
+    environment:
+      POSTGRES_PASSWORD: test
+      POSTGRES_DB: test_viceroy
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5

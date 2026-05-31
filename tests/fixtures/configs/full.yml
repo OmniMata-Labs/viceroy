@@ -1,0 +1,290 @@
+# Fully-specified valid Viceroy configuration for comprehensive tests.
+# Exercises all config paths with realistic values.
+
+viceroy:
+  name: test-viceroy-full
+  display_name: "Full Test Viceroy"
+  domain: ai.example.com
+  timezone: America/Chicago
+  deployment_model: multi-node
+
+license:
+  key: ""
+  validation: none
+
+infrastructure:
+  provider: proxmox
+  proxmox:
+    subscription:
+      enterprise: false
+    cluster:
+      enabled: true
+      name: "test-cluster"
+      links:
+        - interface: "10.0.0.0/24"
+          priority: 0
+      quorum:
+        type: qdevice
+        qdevice:
+          host: "10.0.0.10"
+          port: 5403
+    nodes:
+      - name: pve01
+        address: "10.0.0.1"
+        role: primary
+        gpu: true
+      - name: pve02
+        address: "10.0.0.2"
+        role: secondary
+        gpu: false
+    storage:
+      pools:
+        - id: local-lvm
+          type: lvmthin
+          content: [images, rootdir]
+          nodes: [pve01, pve02]
+          tier: fast
+          existing: true
+        - id: local
+          type: dir
+          path: /var/lib/vz
+          content: [iso, vztmpl, backup, snippets]
+          nodes: [pve01, pve02]
+          tier: bulk
+          existing: true
+      zfs_datasets:
+        - pool: models
+          dataset: ollama
+          mountpoint: /models/ollama
+          compression: "off"
+          nodes: [pve01]
+      defaults:
+        vm_disk: local-lvm
+        lxc_root: local-lvm
+        snippets: local
+        iso: local
+        templates: local
+        backups: local
+
+network:
+  management:
+    cidr: "10.0.0.0/24"
+    gateway: "10.0.0.254"
+    bridge: vmbr0
+  services:
+    cidr: "10.0.1.0/24"
+    gateway: "10.0.1.1"
+    bridge: vmbr1
+  agents:
+    cidr: "10.0.2.0/24"
+    bridge: vmbr2
+  dns_upstream:
+    - "1.1.1.1"
+    - "9.9.9.9"
+
+hardware:
+  tier: 1
+  gpu:
+    vendor: nvidia
+    vram_gb: 24
+    devices:
+      - /dev/nvidia0
+      - /dev/nvidiactl
+      - /dev/nvidia-uvm
+
+netboot:
+  enabled: false
+  mode: standalone
+
+components:
+  auth:
+    mode: internal
+    internal:
+      admin:
+        email: admin@example.com
+        password: test-password
+        token: test-token
+  reverse_proxy:
+    mode: internal
+    internal:
+      acme_email: admin@example.com
+  remote_access:
+    mode: internal
+  dns:
+    mode: internal
+  object_storage:
+    mode: internal
+  database:
+    mode: internal
+  monitoring:
+    mode: internal
+  version_control:
+    mode: internal
+  ci:
+    mode: internal
+  backup:
+    mode: internal
+    internal:
+      retention:
+        daily: 7
+        weekly: 4
+        monthly: 3
+  secrets:
+    mode: sops
+
+forge:
+  packer:
+    builds:
+      - name: base
+        template_id: 9000
+      - name: gpu
+        template_id: 9001
+      - name: service
+        template_id: 9002
+      - name: workspace
+        template_id: 9003
+  ansible:
+    remote_user: ubuntu
+    private_key_file: ~/.ssh/viceroy
+    extra_vars: {}
+
+gateway:
+  models:
+    pull_on_setup:
+      - llama3.1:8b
+      - qwen2.5-coder:7b
+    embedding: nomic-embed-text
+  routing:
+    strategy: least-busy
+    fallback_chain:
+      - local
+      - commercial
+    budgets:
+      daily_usd_limit: 10.00
+      on_limit: warn
+  commercial_apis:
+    anthropic:
+      enabled: false
+      api_key: ""
+      models:
+        - claude-opus-4-5
+    openai:
+      enabled: false
+      api_key: ""
+      models:
+        - gpt-4o
+
+agent:
+  sandbox:
+    defaults:
+      cpu: 2
+      memory_mb: 2048
+      disk_gb: 20
+      ttl_minutes: 60
+    max_ttl_minutes: 480
+    max_output_gb: 10
+    network:
+      egress: deny
+      default_allowed_hosts: []
+    profiles:
+      default:
+        cpu: 2
+        memory_mb: 2048
+        network_egress: deny
+        allowed_hosts: []
+  storage:
+    root: /var/lib/viceroy/workspaces
+    tiers:
+      - name: primary
+        display_name: "Local NVMe"
+        provider: local
+        config:
+          root: /var/lib/viceroy/workspaces
+          compress: false
+      - name: nearline
+        display_name: "Local Archive"
+        provider: local
+        config:
+          root: /mnt/archive/viceroy/workspaces
+          compress: true
+      - name: discarded
+        display_name: "Trash"
+        provider: local
+        config:
+          root: /var/lib/viceroy/trash
+          compress: false
+        metadata:
+          grace_period_days: 30
+          auto_purge: true
+    policies:
+      - name: pinned
+        match:
+          pinned: true
+        action: retain
+      - name: active-conversation
+        match:
+          conversation_status: active
+        action: retain
+      - name: closed-conversation
+        match:
+          conversation_status: closed
+        action: transition
+        to_tier: nearline
+    pressure_response:
+      - at_percent: 80
+        transition_to: nearline
+        target: oldest_unaccessed
+  workspace_database:
+    provider: sqlite
+    config:
+      path: /tmp/test-viceroy-workspaces.db
+
+services:
+  ollama:
+    ip: "10.0.1.10"
+    hostname: ollama
+  traefik:
+    ip: "10.0.1.2"
+    hostname: traefik
+  authentik:
+    ip: "10.0.1.3"
+    hostname: auth
+  litellm:
+    ip: "10.0.1.4"
+    hostname: gateway
+  open_webui:
+    ip: "10.0.1.5"
+    hostname: chat
+  prometheus:
+    ip: "10.0.1.6"
+    hostname: prometheus
+  grafana:
+    ip: "10.0.1.7"
+    hostname: grafana
+  loki:
+    ip: "10.0.1.8"
+    hostname: loki
+  n8n:
+    ip: "10.0.1.9"
+    hostname: n8n
+  coder:
+    ip: "10.0.1.11"
+    hostname: coder
+  gitea:
+    ip: "10.0.1.12"
+    hostname: gitea
+  woodpecker:
+    ip: "10.0.1.13"
+    hostname: ci
+  dns:
+    ip: "10.0.0.2"
+    hostname: dns
+  minio:
+    ip: "10.0.0.3"
+    hostname: minio
+  pbs:
+    ip: "10.0.0.5"
+    hostname: pbs
+  tailscale:
+    ip: "10.0.0.4"
+    hostname: tailscale

@@ -1,0 +1,133 @@
+# Minimal valid Viceroy configuration for unit tests.
+# Contains only the required keys with sane defaults.
+
+viceroy:
+  name: test-viceroy
+  display_name: "Test Viceroy"
+  domain: test.local
+  timezone: UTC
+  deployment_model: single-node
+
+infrastructure:
+  provider: proxmox
+  proxmox:
+    subscription:
+      enterprise: false
+    cluster:
+      enabled: false
+      name: test-cluster
+      links:
+        - interface: "10.0.0.0/24"
+          priority: 0
+      quorum:
+        type: none
+    nodes:
+      - name: pve01
+        address: "10.0.0.1"
+        role: primary
+        gpu: true
+    storage:
+      pools:
+        - id: local-lvm
+          type: lvmthin
+          content: [images, rootdir]
+          nodes: [pve01]
+          tier: fast
+          existing: true
+        - id: local
+          type: dir
+          path: /var/lib/vz
+          content: [iso, vztmpl, backup, snippets]
+          nodes: [pve01]
+          tier: bulk
+          existing: true
+      defaults:
+        vm_disk: local-lvm
+        lxc_root: local-lvm
+        snippets: local
+        iso: local
+        templates: local
+        backups: local
+
+network:
+  management:
+    cidr: "10.0.0.0/24"
+    gateway: "10.0.0.254"
+    bridge: vmbr0
+  services:
+    cidr: "10.0.1.0/24"
+    gateway: "10.0.1.1"
+    bridge: vmbr1
+  agents:
+    cidr: "10.0.2.0/24"
+    bridge: vmbr2
+
+hardware:
+  tier: 1
+  gpu:
+    vendor: nvidia
+    vram_gb: 24
+    devices:
+      - /dev/nvidia0
+
+components:
+  auth:
+    mode: internal
+  reverse_proxy:
+    mode: internal
+  remote_access:
+    mode: internal
+  dns:
+    mode: internal
+  object_storage:
+    mode: internal
+  database:
+    mode: internal
+  monitoring:
+    mode: internal
+  version_control:
+    mode: internal
+  ci:
+    mode: internal
+  backup:
+    mode: internal
+  secrets:
+    mode: sops
+
+gateway:
+  models:
+    pull_on_setup:
+      - llama3.1:8b
+    embedding: nomic-embed-text
+
+services:
+  ollama:
+    ip: "10.0.1.10"
+    hostname: ollama
+  traefik:
+    ip: "10.0.1.2"
+    hostname: traefik
+  authentik:
+    ip: "10.0.1.3"
+    hostname: auth
+  litellm:
+    ip: "10.0.1.4"
+    hostname: gateway
+  open_webui:
+    ip: "10.0.1.5"
+    hostname: chat
+  prometheus:
+    ip: "10.0.1.6"
+    hostname: prometheus
+  grafana:
+    ip: "10.0.1.7"
+    hostname: grafana
+  dns:
+    ip: "10.0.0.2"
+    hostname: dns
+  minio:
+    ip: "10.0.0.3"
+    hostname: minio
+  tailscale:
+    ip: "10.0.0.4"
+    hostname: tailscale

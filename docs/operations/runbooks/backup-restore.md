@@ -21,15 +21,15 @@ Protect Viceroy data with regular backups and restore from backups when needed.
 
 ## What Gets Backed Up
 
-| Data | Method | Location |
-|------|--------|----------|
-| VM disks | Proxmox Backup Server (PBS) | PBS datastore |
-| LXC containers | Proxmox Backup Server | PBS datastore |
-| PostgreSQL databases | `pg_dump` via cron | MinIO bucket |
-| Terraform state | MinIO versioning | MinIO bucket |
-| Workspace outputs | Storage tier lifecycle | MinIO / Backblaze |
-| config.yml + secrets | Git + SOPS | Git repository |
-| Ollama models | Re-pullable from registry | Not backed up (re-download) |
+| Data                 | Method                      | Location                    |
+|----------------------|-----------------------------|-----------------------------|
+| VM disks             | Proxmox Backup Server (PBS) | PBS datastore               |
+| LXC containers       | Proxmox Backup Server       | PBS datastore               |
+| PostgreSQL databases | `pg_dump` via cron          | MinIO bucket                |
+| Terraform state      | MinIO versioning            | MinIO bucket                |
+| Workspace outputs    | Storage tier lifecycle      | MinIO / Backblaze           |
+| config.yml + secrets | Git + SOPS                  | Git repository              |
+| Ollama models        | Re-pullable from registry   | Not backed up (re-download) |
 
 ---
 

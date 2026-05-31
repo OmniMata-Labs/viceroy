@@ -1,0 +1,14 @@
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--tb=short -q"
+markers = [
+    "integration: requires Docker service containers",
+    "slow: takes more than 5 seconds",
+]
+
+[tool.coverage.run]
+source = ["scripts"]
+omit = ["scripts/netboot/*", "tests/*"]
+
+[tool.coverage.report]
+fail_under = 80

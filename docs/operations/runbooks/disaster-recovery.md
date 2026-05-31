@@ -29,14 +29,14 @@ With these three, you can rebuild everything. Data recovery (databases, workspac
 
 Determine what is recoverable:
 
-| Component | Recoverable From |
-|-----------|-----------------|
-| Configuration | Git repository (config.yml + secrets) |
+| Component      | Recoverable From                             |
+|----------------|----------------------------------------------|
+| Configuration  | Git repository (config.yml + secrets)        |
 | Infrastructure | Terraform state in MinIO (if MinIO survives) |
-| Databases | PBS backup or offsite PostgreSQL dump |
-| Workspaces | MinIO / Backblaze tiers (if configured) |
-| Models | Re-pull from Ollama registry |
-| Docker images | Re-pull from container registries |
+| Databases      | PBS backup or offsite PostgreSQL dump        |
+| Workspaces     | MinIO / Backblaze tiers (if configured)      |
+| Models         | Re-pull from Ollama registry                 |
+| Docker images  | Re-pull from container registries            |
 
 ### 2. Prepare new hardware
 
@@ -158,15 +158,15 @@ Models are re-pulled during the gateway deployment. If you are in an air-gapped 
 
 These depend heavily on hardware, network speed, and data volume:
 
-| Phase | Typical Duration |
-|-------|-----------------|
-| Proxmox installation | 15–30 min |
-| Foundation deployment | 20–40 min |
-| Forge (Packer + Terraform) | 30–60 min |
-| Gateway (model pulls) | 10–30 min per model |
-| Agent + Studio + Watch | 15–30 min |
-| Database restore | 5–30 min |
-| Total | 2–4 hours |
+| Phase                      | Typical Duration    |
+|----------------------------|---------------------|
+| Proxmox installation       | 15–30 min           |
+| Foundation deployment      | 20–40 min           |
+| Forge (Packer + Terraform) | 30–60 min           |
+| Gateway (model pulls)      | 10–30 min per model |
+| Agent + Studio + Watch     | 15–30 min           |
+| Database restore           | 5–30 min            |
+| Total                      | 2–4 hours.          |
 
 ---
 

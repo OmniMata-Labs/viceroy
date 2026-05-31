@@ -1,0 +1,47 @@
+# Invalid config: references unknown storage tier.
+viceroy:
+  name: test-unknown-tier
+  domain: test.local
+  deployment_model: single-node
+
+infrastructure:
+  provider: proxmox
+  proxmox:
+    subscription:
+      enterprise: false
+    cluster:
+      enabled: false
+    nodes:
+      - name: pve01
+        address: "10.0.0.1"
+        role: primary
+        gpu: false
+    storage:
+      pools:
+        - id: local-lvm
+          type: lvmthin
+          content: [images, rootdir]
+          nodes: [pve01]
+          tier: fast
+          existing: true
+      defaults:
+        vm_disk: nonexistent-pool
+        lxc_root: local-lvm
+
+network:
+  management:
+    cidr: "10.0.0.0/24"
+    gateway: "10.0.0.254"
+    bridge: vmbr0
+  services:
+    cidr: "10.0.1.0/24"
+    gateway: "10.0.1.1"
+    bridge: vmbr1
+  agents:
+    cidr: "10.0.2.0/24"
+    bridge: vmbr2
+
+hardware:
+  tier: 1
+  gpu:
+    vendor: none

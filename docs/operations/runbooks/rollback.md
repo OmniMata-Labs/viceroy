@@ -37,13 +37,13 @@ cat .bootstrap-state
 
 ### 2. Determine rollback strategy
 
-| Failure Type | Rollback Strategy |
-|-------------|-------------------|
-| Docker image issue | Roll back `versions.yml` and redeploy |
-| Terraform state issue | Restore from MinIO backup |
-| Ansible configuration issue | Re-run with previous config |
-| VM/LXC corruption | Restore from Proxmox snapshot |
-| Database migration issue | Restore database from backup |
+| Failure Type                | Rollback Strategy                     |
+|-----------------------------|---------------------------------------|
+| Docker image issue          | Roll back `versions.yml` and redeploy |
+| Terraform state issue       | Restore from MinIO backup             |
+| Ansible configuration issue | Re-run with previous config           |
+| VM/LXC corruption           | Restore from Proxmox snapshot         |
+| Database migration issue    | Restore database from backup          |
 
 ### 3a. Docker image rollback
 

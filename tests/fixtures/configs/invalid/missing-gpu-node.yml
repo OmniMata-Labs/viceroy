@@ -1,0 +1,39 @@
+# Invalid config: GPU vendor set but no node has gpu: true.
+viceroy:
+  name: test-missing-gpu
+  domain: test.local
+  deployment_model: single-node
+
+infrastructure:
+  provider: proxmox
+  proxmox:
+    subscription:
+      enterprise: false
+    cluster:
+      enabled: false
+    nodes:
+      - name: pve01
+        address: "10.0.0.1"
+        role: primary
+        gpu: false
+
+network:
+  management:
+    cidr: "10.0.0.0/24"
+    gateway: "10.0.0.254"
+    bridge: vmbr0
+  services:
+    cidr: "10.0.1.0/24"
+    gateway: "10.0.1.1"
+    bridge: vmbr1
+  agents:
+    cidr: "10.0.2.0/24"
+    bridge: vmbr2
+
+hardware:
+  tier: 1
+  gpu:
+    vendor: nvidia
+    vram_gb: 24
+    devices:
+      - /dev/nvidia0

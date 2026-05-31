@@ -83,7 +83,7 @@ In Grafana, go to **Explore → Loki**.
 
 Run a query:
 
-```
+```plaintext
 {job="varlogs"} |= "error"
 ```
 

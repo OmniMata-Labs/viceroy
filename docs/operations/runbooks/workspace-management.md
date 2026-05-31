@@ -21,20 +21,20 @@ Manage AI agent workspaces: view outputs, pin important results, restore archive
 
 ## Workspace Lifecycle
 
-```
+```plaintext
 Created → Running → Complete → [Policy Evaluation] → Archived/Deleted
                   → Error   → [Policy Evaluation] → Archived/Deleted
 ```
 
 Workspaces move through storage tiers based on retention policies configured in `config.yml`:
 
-| Tier | Purpose | Typical Storage |
-|------|---------|----------------|
-| primary | Active and recently completed | Local NVMe |
-| nearline | Older completed workspaces | Local archive (compressed) |
-| object-store | Long-term storage | MinIO |
-| offsite | Cold archival | Backblaze B2 |
-| discarded | Pending permanent deletion | Local trash |
+| Tier         | Purpose                         | Typical Storage            |
+|--------------|---------------------------------|----------------------------|
+| primary      | Active and recently completed   | Local NVMe                 |
+| nearline     | Older completed workspaces      | Local archive (compressed) |
+| object-store | Long-term storage               | MinIO                      |
+| offsite      | Cold archival                   | Backblaze B2               |
+| discarded    | Pending permanent deletion      | Local trash                |
 
 ---
 
@@ -151,11 +151,11 @@ python3 scripts/workspace_janitor.py --config config.yml --metrics
 
 When disk usage exceeds configured thresholds, the janitor automatically moves workspaces to cheaper tiers:
 
-| Threshold | Action |
-|-----------|--------|
-| 80% | Move oldest unaccessed to nearline |
-| 87% | Move oldest unaccessed to object-store |
-| 94% | Move oldest unpinned complete to offsite |
+| Threshold | Action                                   |
+|-----------|------------------------------------------|
+| 80%       | Move oldest unaccessed to nearline       |
+| 87%       | Move oldest unaccessed to object-store   |
+| 94%       | Move oldest unpinned complete to offsite |
 
 Pressure response never deletes data — it only moves it to cheaper storage.
 

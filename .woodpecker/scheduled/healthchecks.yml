@@ -1,0 +1,19 @@
+# Viceroy Health Checks Pipeline
+# Runs every 6 hours
+when:
+  cron: "0 */6 * * *"
+
+steps:
+  healthcheck:
+    image: alpine:3.20
+    commands:
+      - apk add --no-cache curl bash jq
+      - bash scripts/smoke_tests.sh --phase all
+
+  notify-failure:
+    image: alpine:3.20
+    commands:
+      - echo "Health check failed at $(date)"
+    when:
+      status: failure
+    depends_on: [healthcheck]

@@ -1,0 +1,35 @@
+# Viceroy Security Patches Pipeline
+# Runs weekly: Sunday 02:00 UTC
+when:
+  cron: "0 2 * * 0"
+
+steps:
+  snapshot:
+    image: alpine:3.20
+    commands:
+      - apk add --no-cache openssh-client
+      - ssh -o StrictHostKeyChecking=no ${PROXMOX_HOST} "zfs snapshot rpool/data@pre-security-$(date +%Y%m%d%H%M%S)"
+    secrets: [ssh_private_key, proxmox_host]
+
+  patch-lxc:
+    image: cytopia/ansible:2.15
+    commands:
+      - cd ansible
+      - ansible-playbook playbooks/update/lxc_os.yml -i inventory/hosts.yml
+    secrets: [ssh_private_key]
+    depends_on: [snapshot]
+
+  healthcheck:
+    image: alpine:3.20
+    commands:
+      - apk add --no-cache curl bash jq
+      - bash scripts/smoke_tests.sh --phase foundation
+    depends_on: [patch-lxc]
+
+  notify:
+    image: alpine:3.20
+    commands:
+      - echo "Security patches applied successfully at $(date)"
+    when:
+      status: [success, failure]
+    depends_on: [healthcheck]

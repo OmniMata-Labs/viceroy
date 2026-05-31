@@ -1,0 +1,68 @@
+# Viceroy Deploy Pipeline
+# Triggered on push to main branch
+when:
+  branch: main
+  event: push
+
+steps:
+  snapshot:
+    image: alpine:3.20
+    commands:
+      - echo "Taking pre-deploy snapshot..."
+      - apk add --no-cache openssh-client
+      - ssh -o StrictHostKeyChecking=no ${PROXMOX_HOST} "zfs snapshot rpool/data@pre-deploy-$(date +%Y%m%d%H%M%S)" || true
+    secrets: [ssh_private_key, proxmox_host]
+
+  generate:
+    image: python:3.12-slim
+    commands:
+      - pip install --no-cache-dir pyyaml jsonschema
+      - python3 scripts/generate_configs.py --config config.yml
+    depends_on: [snapshot]
+
+  validate:
+    image: python:3.12-slim
+    commands:
+      - pip install --no-cache-dir pyyaml jsonschema
+      - python3 scripts/validate_config.py --config config.yml
+    depends_on: [generate]
+
+  terraform:
+    image: hashicorp/terraform:1.10.3
+    commands:
+      - cd terraform
+      - terraform init
+      - terraform plan -out=tfplan
+      - terraform apply -auto-approve tfplan
+    environment:
+      AWS_ACCESS_KEY_ID:
+        from_secret: minio_access_key
+      AWS_SECRET_ACCESS_KEY:
+        from_secret: minio_secret_key
+    depends_on: [validate]
+
+  ansible:
+    image: cytopia/ansible:2.15
+    commands:
+      - cd ansible
+      - ansible-playbook playbooks/deploy.yml -i inventory/hosts.yml
+    secrets: [ssh_private_key]
+    depends_on: [terraform]
+
+  healthcheck:
+    image: alpine:3.20
+    commands:
+      - apk add --no-cache curl bash jq
+      - bash scripts/smoke_tests.sh --phase all
+    depends_on: [ansible]
+
+  rollback:
+    image: alpine:3.20
+    commands:
+      - echo "Deploy failed — initiating rollback..."
+      - apk add --no-cache openssh-client
+      - ssh -o StrictHostKeyChecking=no ${PROXMOX_HOST} "zfs rollback rpool/data@pre-deploy-latest" || true
+    secrets: [ssh_private_key, proxmox_host]
+    when:
+      status: failure
+    depends_on: [ansible, healthcheck]

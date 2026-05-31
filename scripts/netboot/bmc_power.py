@@ -72,7 +72,9 @@ def ipmi_power(
     result = subprocess.run(
         [
             "ipmitool", "-I", "lanplus",
-            "-H", bmc_host, "-U", bmc_user, "-P", bmc_password,
+            "-H", bmc_host,
+            "-U", bmc_user,
+            "-P", bmc_password,
             "chassis", "power", action,
         ],
         capture_output=True, text=True,

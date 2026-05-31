@@ -1,0 +1,121 @@
+Viceroy Commercial License Agreement
+Version 1.0
+
+Copyright (c) 2024-present OmniMata Labs
+
+This Commercial License Agreement ("Agreement") is entered into between
+OmniMata Labs ("Licensor") and the purchasing Legal Entity ("Licensee").
+
+1. GRANT OF LICENSE
+
+   Subject to the terms of this Agreement and payment of applicable fees,
+   Licensor grants Licensee a non-exclusive, non-transferable, worldwide
+   license to:
+
+   (a) Use the Software internally within the Licensee's organization.
+
+   (b) Deploy the Software in production environments supporting the
+       Licensee's business operations.
+
+   (c) Modify the Software for internal use, provided that such
+       modifications are not distributed outside the Licensee's
+       organization without written consent from Licensor.
+
+   (d) Create derivative works for internal use only.
+
+2. RESTRICTIONS
+
+   The Licensee may NOT:
+
+   (a) Sublicense, sell, resell, rent, or lease the Software or any
+       derivative works to third parties.
+
+   (b) Offer the Software as a hosted or managed service to third parties
+       without an additional OEM or Reseller license.
+
+   (c) Remove or alter copyright notices, license headers, or attribution
+       notices in the Software.
+
+   (d) Use the Software to compete directly with Viceroy or OmniMata Labs
+       products without prior written consent.
+
+   (e) Distribute the source code of the Software or derivative works
+       outside the Licensee's organization.
+
+3. FEES AND PAYMENT
+
+   License fees are determined by the scope of deployment:
+
+   (a) Per-deployment pricing based on the number of nodes, users, or
+       other metrics as agreed in the purchase order.
+
+   (b) Fees are due as specified in the purchase order or invoice.
+
+   (c) All fees are non-refundable except as required by applicable law.
+
+4. SUPPORT AND UPDATES
+
+   (a) Commercial Licensees receive priority support via the agreed
+       support channel.
+
+   (b) Updates and patches released during the license term are included
+       at no additional cost.
+
+   (c) Major version upgrades may require a separate license or upgrade
+       fee, as specified in the purchase order.
+
+5. INTELLECTUAL PROPERTY
+
+   (a) The Software and all associated intellectual property remain the
+       sole property of OmniMata Labs.
+
+   (b) This Agreement does not transfer ownership of any intellectual
+       property to the Licensee.
+
+   (c) Modifications created by the Licensee remain the property of the
+       Licensee, but may not be distributed outside the Licensee's
+       organization.
+
+6. WARRANTY AND DISCLAIMER
+
+   (a) Licensor warrants that the Software will perform substantially in
+       accordance with its documentation for a period of ninety (90) days
+       from the date of delivery.
+
+   (b) EXCEPT AS EXPRESSLY SET FORTH IN THIS SECTION, THE SOFTWARE IS
+       PROVIDED "AS IS," WITHOUT WARRANTY OF ANY KIND.
+
+7. LIMITATION OF LIABILITY
+
+   IN NO EVENT SHALL LICENSOR'S TOTAL LIABILITY UNDER THIS AGREEMENT
+   EXCEED THE FEES PAID BY LICENSEE IN THE TWELVE (12) MONTHS PRECEDING
+   THE EVENT GIVING RISE TO THE CLAIM. IN NO EVENT SHALL LICENSOR BE
+   LIABLE FOR INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, OR PUNITIVE
+   DAMAGES.
+
+8. TERM AND TERMINATION
+
+   (a) This Agreement is effective from the date of purchase and continues
+       for the term specified in the purchase order.
+
+   (b) Either party may terminate this Agreement for material breach if
+       the breach is not cured within thirty (30) days of written notice.
+
+   (c) Upon termination, Licensee must cease all use of the Software and
+       destroy all copies.
+
+9. GOVERNING LAW
+
+   This Agreement shall be governed by and construed in accordance with
+   the laws of the State of Texas, United States, without regard to
+   conflict of law principles.
+
+10. ENTIRE AGREEMENT
+
+    This Agreement constitutes the entire agreement between the parties
+    regarding the subject matter hereof and supersedes all prior
+    agreements and understandings.
+
+To obtain a Commercial License, contact:
+  Email:   licensing@omnimata.com
+  Web:     https://viceroy.ai/pricing

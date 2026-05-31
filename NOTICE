@@ -1,0 +1,54 @@
+Viceroy
+Copyright (c) 2024-present OmniMata Labs
+
+This product includes software developed by OmniMata Labs.
+
+Licensed under the Viceroy Source Available License. See LICENSE for the
+full license text. Commercial use requires a separate license — see
+COMMERCIAL_LICENSE.
+
+Third-Party Software
+────────────────────
+Viceroy integrates with and depends on the following open-source projects.
+Each is distributed under its own license:
+
+  Proxmox VE              — GNU AGPL v3
+  Ollama                  — MIT License
+  LiteLLM                 — MIT License
+  Open WebUI              — MIT License
+  OpenHands               — MIT License
+  Traefik                 — MIT License
+  Authentik                — MIT License (Enterprise features proprietary)
+  PostgreSQL              — PostgreSQL License
+  Redis                   — BSD 3-Clause License
+  MinIO                   — GNU AGPL v3
+  Prometheus              — Apache License 2.0
+  Grafana                 — GNU AGPL v3 (OSS edition)
+  Loki                    — GNU AGPL v3
+  Gitea                   — MIT License
+  Woodpecker CI           — Apache License 2.0
+  Coder                   — GNU AGPL v3
+  code-server             — MIT License
+  Continue.dev            — Apache License 2.0
+  n8n                     — Sustainable Use License (free for self-hosted)
+  Technitium DNS          — GNU GPL v3
+  Tailscale               — BSD 3-Clause License (client)
+  Terraform               — Business Source License 1.1
+  Packer                  — Business Source License 1.1
+  Ansible                 — GNU GPL v3
+
+Python Dependencies:
+  PyYAML                  — MIT License
+  jsonschema              — MIT License
+  boto3                   — Apache License 2.0
+  psycopg2                — GNU LGPL v3
+  proxmoxer               — MIT License
+  httpx                   — BSD 3-Clause License
+  FastAPI                 — MIT License
+  uvicorn                 — BSD 3-Clause License
+  typer                   — MIT License
+
+Trademarks
+──────────
+"Viceroy" and "OmniMata Labs" are trademarks of OmniMata Labs.
+All other trademarks are the property of their respective owners.

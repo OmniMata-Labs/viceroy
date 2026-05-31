@@ -1,0 +1,38 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended"],
+  "labels": ["dependencies"],
+  "automerge": false,
+  "stabilityDays": 3,
+  "packageRules": [
+    {
+      "description": "Group all Docker image updates",
+      "matchDatasources": ["docker"],
+      "groupName": "docker images",
+      "stabilityDays": 3
+    },
+    {
+      "description": "Extra stability for Authentik",
+      "matchPackageNames": ["ghcr.io/goauthentik/server"],
+      "stabilityDays": 7
+    }
+  ],
+  "docker-compose": {
+    "fileMatch": [
+      "docker/services-vm/compose\\.yml$",
+      "docker/agents-vm/compose\\.yml$"
+    ]
+  },
+  "customManagers": [
+    {
+      "customType": "regex",
+      "fileMatch": ["versions\\.yml$"],
+      "matchStrings": [
+        "ollama:\\s+\"(?<currentValue>[^\"]+)\"",
+        "tailscale:\\s+\"(?<currentValue>[^\"]+)\""
+      ],
+      "datasourceTemplate": "github-releases",
+      "depNameTemplate": "ollama/ollama"
+    }
+  ]
+}

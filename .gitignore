@@ -1,0 +1,84 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Viceroy .gitignore
+# ─────────────────────────────────────────────────────────────────────────────
+
+# ── User configuration (never commit) ────────────────────────────────────────
+config.yml
+!config.yml.example
+
+# ── Secrets ──────────────────────────────────────────────────────────────────
+secrets/*.env
+!secrets/*.env.example
+secrets/*.key
+*.age
+!.sops.yaml
+
+# ── Terraform ────────────────────────────────────────────────────────────────
+.terraform/
+*.tfstate
+*.tfstate.backup
+*.tfvars
+!*.tfvars.example
+.terraform.lock.hcl
+crash.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# ── Packer ───────────────────────────────────────────────────────────────────
+packer-manifest.json
+packer_cache/
+
+# ── Ansible ──────────────────────────────────────────────────────────────────
+*.retry
+
+# ── Python ───────────────────────────────────────────────────────────────────
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+.eggs/
+*.egg
+.venv/
+venv/
+env/
+.mypy_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# ── Docker ───────────────────────────────────────────────────────────────────
+.env
+!.env.example
+
+# ── Generated files ──────────────────────────────────────────────────────────
+configs/resolved/
+terraform/environments/production.auto.tfvars
+ansible/inventory/hosts.yml
+ansible/inventory/group_vars/all.yml
+
+# ── Bootstrap state ─────────────────────────────────────────────────────────
+.bootstrap-state
+
+# ── NetBoot artifacts ────────────────────────────────────────────────────────
+netboot/tftp/*.ipxe
+netboot/tftp/*.efi
+netboot/tftp/*.kpxe
+netboot/http/answer-files/*.toml
+netboot/http/proxmox-*.iso
+
+# ── OS / Editor ──────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.idea/
+.vscode/
+*.sublime-project
+*.sublime-workspace

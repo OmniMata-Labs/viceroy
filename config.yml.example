@@ -1,0 +1,1137 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Viceroy Configuration
+# https://github.com/OmniMata-Labs/viceroy
+#
+# Copy this file to config.yml and customize for your deployment.
+#
+#   cp config.yml.example config.yml
+#
+# config.yml is .gitignored and never committed.
+# Sensitive values use { from_env: VAR_NAME } — set these in your
+# SOPS-encrypted secrets file and export before running Viceroy.
+#
+# Validate before deploying:
+#   viceroy validate
+#
+# Generate downstream configs (Terraform vars, Ansible inventory):
+#   viceroy generate
+#
+# Deploy:
+#   viceroy bootstrap
+#
+# Software versions are defined in versions.yml.
+# Override specific versions here using version_overrides at the bottom.
+# ─────────────────────────────────────────────────────────────────────────────
+
+
+# ── Platform Identity ─────────────────────────────────────────────────────────
+
+viceroy:
+  # Internal identifier. Used in Terraform resource names and labels.
+  # Lowercase, alphanumeric and hyphens only.
+  name: viceroy
+
+  # Human-readable name. Shown in UIs and documentation.
+  display_name: "Viceroy"
+
+  # Internal domain for all services.
+  # Services resolve as <hostname>.<domain> (e.g. gateway.ai.local).
+  # For production deployments, use a real domain you control.
+  domain: ai.local
+
+  # Your timezone. Used for log timestamps, scheduled jobs, and alerts.
+  # Full list: https://en.wikipedia.org/wiki/List_of_tz_database_time_zones
+  timezone: America/Chicago
+
+  # Deployment model. Affects which guides and validations apply.
+  # single-node:               One Proxmox host, all services co-located
+  # multi-node:                Multiple Proxmox hosts, distributed services
+  # apple-silicon-standalone:  macOS only, no Proxmox (see docs/getting-started/apple-silicon-standalone.md)
+  # apple-silicon-hybrid:      Mac for inference, Proxmox for services
+  deployment_model: single-node
+
+
+# ── License ───────────────────────────────────────────────────────────────────
+
+license:
+  # Leave empty for Community edition (source available, free for personal use).
+  # Set to your license key for Pro or Enterprise.
+  # Obtain a license at: https://viceroy.ai/pricing
+  key: ""
+  # key: { from_env: VICEROY_LICENSE_KEY }
+
+  # License validation mode.
+  # online:   Validate against Viceroy license server on startup.
+  # offline:  Validate against embedded signature (air-gap friendly).
+  # none:     Community edition — no validation.
+  validation: none
+
+
+# ── Infrastructure Provider ───────────────────────────────────────────────────
+# Determines how VMs and containers are provisioned.
+# Ansible roles, Docker Compose stacks, and scripts are identical
+# regardless of provider — only Terraform modules and Packer builders differ.
+#
+# Supported providers:
+#   proxmox      Self-hosted Proxmox VE (default)
+#   vsphere      Existing VMware vSphere / ESXi
+#   hyperv       Microsoft Hyper-V
+#   aws          Amazon Web Services
+#   azure        Microsoft Azure
+#   gcp          Google Cloud Platform
+#   bare_metal   No hypervisor — NetBoot provisions the OS directly
+
+infrastructure:
+  provider: proxmox
+
+  # ── Proxmox ────────────────────────────────────────────────────────────────
+  proxmox:
+    # Proxmox subscription configuration.
+    subscription:
+      # true:  Use enterprise repositories (requires valid subscription key).
+      # false: Use community repositories (free, no subscription required).
+      enterprise: false
+      # key: { from_env: PROXMOX_SUBSCRIPTION_KEY }
+
+      # Fine-grained repo control (optional).
+      # Defaults to the enterprise flag above.
+      # Override individual repos if you have mixed subscriptions.
+      # repos:
+      #   pve:  true    # PVE enterprise repo
+      #   ceph: false   # Community Ceph repo (e.g. no Ceph subscription)
+      #   pbs:  false   # Community PBS repo
+
+    # Proxmox cluster configuration.
+    cluster:
+      # false: Single-node deployment, no clustering configured.
+      # true:  Configure or join a Proxmox cluster.
+      enabled: false
+
+      # Cluster name. Used by Proxmox and appears in the cluster UI.
+      name: "viceroy-cluster"
+
+      # Corosync network links for cluster communication.
+      # At least one required. Two recommended for redundancy.
+      links:
+        - interface: "10.0.0.0/24"  # Management network doubles as corosync
+          priority: 0
+        # - interface: "10.10.0.0/24"  # Dedicated corosync link (recommended)
+        #   priority: 1
+
+      # Quorum configuration.
+      # Two nodes without a qdevice have split-brain risk on network partition.
+      # See docs/architecture/decisions/ADR-010-cluster-quorum.md
+      quorum:
+        # none:     Rely on node count. Safe with 3+ nodes.
+        # qdevice:  External tiebreaker. Required for reliable 2-node clusters.
+        type: none
+        # qdevice:
+        #   host: "10.0.0.10"  # Must be reachable from all cluster nodes.
+        #   port: 5403          # A Raspberry Pi is sufficient.
+
+    # Proxmox nodes.
+    # For single-node deployments, define exactly one node with role: primary.
+    # Add nodes here when expanding. Run `viceroy forge add-node <name>`
+    # to join a new node to an existing cluster.
+    nodes:
+      - name: pve01              # Must match the Proxmox node name exactly.
+        address: "10.0.0.1"     # Must be within network.management.cidr.
+        role: primary            # primary | secondary. Exactly one primary required.
+        gpu: true                # Whether this node has GPU passthrough capability.
+
+        # Node-specific storage overrides (optional).
+        # Overrides infrastructure.proxmox.storage.defaults for this node only.
+        # storage:
+        #   vm_disk: local-lvm
+
+        # NetBoot fields. Required when netboot.enabled: true.
+        # netboot:
+        #   mac_address: "aa:bb:cc:dd:ee:01"
+        #   boot_mode: uefi          # uefi | bios
+        #   bmc:
+        #     type: ipmi             # ipmi | redfish | idrac | ilo | none
+        #     address: "10.0.100.1"
+        #     credentials:
+        #       username: { from_env: PVE01_BMC_USER }
+        #       password: { from_env: PVE01_BMC_PASSWORD }
+        #   install:
+        #     filesystem: zfs
+        #     zfs_raid: mirror
+        #     disks: ["sda", "sdb"]
+
+      # Additional nodes — uncomment and populate when expanding.
+      # - name: pve02
+      #   address: "10.0.0.2"
+      #   role: secondary
+      #   gpu: false
+      #   netboot:
+      #     mac_address: "aa:bb:cc:dd:ee:02"
+      #     boot_mode: uefi
+
+    # Proxmox storage configuration.
+    storage:
+      # Storage pools available in Proxmox.
+      # These map directly to Proxmox storage entries (Storage → Add in the UI).
+      pools:
+        - id: local-lvm          # Proxmox storage ID — must match exactly.
+          type: lvmthin
+          content: [images, rootdir]
+          nodes: [pve01]
+          tier: fast             # fast | standard | bulk
+          existing: true         # true: storage already exists, don't create it.
+
+        - id: local-zfs
+          type: zfspool
+          zfs_pool: rpool/data   # ZFS pool path on the host.
+          content: [images, rootdir]
+          nodes: [pve01]
+          tier: fast
+          existing: true
+
+        - id: local
+          type: dir
+          path: /var/lib/vz
+          content: [iso, vztmpl, backup, snippets]
+          nodes: [pve01]
+          tier: bulk
+          existing: true
+
+        # NFS shared storage example (for multi-node deployments).
+        # - id: nfs-shared
+        #   type: nfs
+        #   nfs:
+        #     server: "10.0.0.50"
+        #     export: /export/pve
+        #     options: "vers=4.1"
+        #   content: [images, rootdir, backup]
+        #   nodes: [pve01, pve02]
+        #   tier: standard
+        #   shared: true         # Accessible from all listed nodes.
+
+        # Ceph RBD example (for production HA — requires 3+ nodes).
+        # - id: ceph-pool
+        #   type: rbd
+        #   ceph:
+        #     pool: rbd
+        #     monhost: "10.0.0.1;10.0.0.2;10.0.0.3"
+        #   content: [images, rootdir]
+        #   nodes: [pve01, pve02, pve03]
+        #   tier: fast
+        #   shared: true
+        #   ha_eligible: true    # VMs here can use Proxmox HA.
+
+      # ZFS datasets managed on each node's local ZFS.
+      # These are host-level datasets bind-mounted into containers.
+      # Not the same as Proxmox storage entries.
+      zfs_datasets:
+        - pool: models
+          dataset: ollama
+          mountpoint: /models/ollama
+          compression: "off"     # Model weights are already compressed.
+          nodes: [pve01]
+
+        - pool: models
+          dataset: huggingface
+          mountpoint: /models/huggingface
+          compression: "off"
+          nodes: [pve01]
+
+        - pool: rpool
+          dataset: viceroy/workspaces
+          mountpoint: /var/lib/viceroy/workspaces
+          compression: lz4
+          nodes: [pve01]
+
+        - pool: rpool
+          dataset: viceroy/trash
+          mountpoint: /var/lib/viceroy/trash
+          compression: lz4
+          nodes: [pve01]
+
+      # Default storage assignments.
+      # Referenced by Terraform modules unless overridden per-resource.
+      defaults:
+        vm_disk:   local-lvm     # VM disk images.
+        lxc_root:  local-lvm     # LXC root filesystems.
+        snippets:  local          # Cloud-init snippets.
+        iso:       local          # ISO images.
+        templates: local          # LXC templates.
+        backups:   local          # PBS backup datastore (if using local PBS).
+
+  # ── vSphere ────────────────────────────────────────────────────────────────
+  # vsphere:
+  #   server: ""
+  #   datacenter: ""
+  #   cluster: ""
+  #   datastore: ""
+  #   network: "VM Network"
+  #   credentials:
+  #     username: { from_env: VSPHERE_USER }
+  #     password: { from_env: VSPHERE_PASSWORD }
+
+  # ── Hyper-V ────────────────────────────────────────────────────────────────
+  # hyperv:
+  #   server: ""
+  #   vswitch: "Default Switch"
+  #   credentials:
+  #     username: { from_env: HYPERV_USER }
+  #     password: { from_env: HYPERV_PASSWORD }
+
+  # ── AWS ────────────────────────────────────────────────────────────────────
+  # aws:
+  #   region: us-east-1
+  #   availability_zones: [us-east-1a, us-east-1b]
+  #   vpc_id: ""           # Existing VPC. Leave empty to create a new one.
+  #   credentials:
+  #     access_key: { from_env: AWS_ACCESS_KEY_ID }
+  #     secret_key: { from_env: AWS_SECRET_ACCESS_KEY }
+
+  # ── Azure ──────────────────────────────────────────────────────────────────
+  # azure:
+  #   subscription_id: { from_env: AZURE_SUBSCRIPTION_ID }
+  #   tenant_id:       { from_env: AZURE_TENANT_ID }
+  #   resource_group: viceroy-rg
+  #   region: eastus
+  #   credentials:
+  #     client_id:     { from_env: AZURE_CLIENT_ID }
+  #     client_secret: { from_env: AZURE_CLIENT_SECRET }
+
+  # ── GCP ────────────────────────────────────────────────────────────────────
+  # gcp:
+  #   project: ""
+  #   region: us-central1
+  #   zone: us-central1-a
+  #   credentials:
+  #     key_file: { from_env: GOOGLE_APPLICATION_CREDENTIALS }
+
+  # ── Bare Metal ─────────────────────────────────────────────────────────────
+  # bare_metal:
+  #   # No hypervisor. NetBoot provisions the OS, Ansible configures services.
+  #   # Requires netboot.enabled: true.
+  #   notes: "Ensure all nodes are reachable via SSH before running bootstrap."
+
+
+# ── Network ───────────────────────────────────────────────────────────────────
+# Three non-overlapping subnets. Ensure none conflict with your existing network.
+
+network:
+  # Management VLAN: Proxmox hosts, PBS, MinIO, Tailscale.
+  management:
+    cidr:    "10.0.0.0/24"
+    gateway: "10.0.0.254"
+    bridge:  vmbr0
+
+  # Services VLAN: all Viceroy application services.
+  services:
+    cidr:    "10.0.1.0/24"
+    gateway: "10.0.1.1"
+    bridge:  vmbr1
+
+  # Agent VLAN: ephemeral sandbox containers.
+  # Default-deny egress. Agents have no path to management or services VLANs.
+  agents:
+    cidr:    "10.0.2.0/24"
+    bridge:  vmbr2
+
+  # Upstream DNS resolvers used by the internal DNS service.
+  dns_upstream:
+    - "1.1.1.1"
+    - "9.9.9.9"
+
+
+# ── Hardware ──────────────────────────────────────────────────────────────────
+
+hardware:
+  # Hardware tier determines default resource allocations for services.
+  # Override individual service resources in the services section.
+  #
+  # 1:  RTX 3090 / similar (24GB VRAM)   — recommended minimum
+  # 2:  RTX 4090 (24GB VRAM, faster)
+  # 2b: Dual RTX 3090 (48GB VRAM)
+  # 3:  A100 80GB or equivalent
+  tier: 1
+
+  gpu:
+    # Supported: nvidia | none
+    # AMD (ROCm) is not currently supported.
+    vendor: nvidia
+
+    # Total VRAM in GB. Used to validate model selections.
+    vram_gb: 24
+
+    # Device paths for LXC passthrough.
+    # Run `ls /dev/nvidia*` on the Proxmox host to confirm.
+    devices:
+      - /dev/nvidia0
+      - /dev/nvidiactl
+      - /dev/nvidia-uvm
+      - /dev/nvidia-uvm-tools
+
+
+# ── NetBoot ───────────────────────────────────────────────────────────────────
+# Network booting for automated bare-metal Proxmox provisioning.
+# When enabled, servers install and configure Proxmox automatically on power-on.
+# Optional — disable for manual installs or existing infrastructure.
+
+netboot:
+  enabled: false
+
+  # standalone:  Viceroy runs its own PXE/TFTP/HTTP stack.
+  # external:    Point to existing PXE infrastructure (Tinkerbell, MAAS, etc.).
+  mode: standalone
+
+  server:
+    # IP of the machine running the NetBoot server.
+    # Must be reachable by all nodes being provisioned.
+    host: "10.0.0.50"
+
+    dhcp:
+      # server:       Run dnsmasq as a DHCP server.
+      # options_only: Add PXE options to your existing DHCP server instead.
+      mode: server
+      dynamic_range:
+        start: "10.0.0.200"
+        end:   "10.0.0.250"
+      lease_time: 2h
+
+    http_port: 8080
+    tftp_port: 69
+
+  proxmox_installer:
+    # url:   Download from official Proxmox mirrors (requires internet).
+    # local: Path to a locally stored ISO file.
+    iso_source: url
+    iso_cache_path: /var/cache/viceroy/proxmox
+
+    # Default installation parameters.
+    # All can be overridden per node in infrastructure.proxmox.nodes[].netboot.install
+    defaults:
+      keyboard:  en-us
+      country:   us
+      filesystem: zfs      # ext4 | xfs | zfs
+      zfs_raid:  single    # single | mirror | raidz | raidz2 | raidz3
+
+  callback:
+    endpoint:        "http://10.0.0.50:8080/api/callback"
+    timeout_minutes: 45
+
+  # How the first Proxmox node is installed (bootstrap chicken-and-egg).
+  # manual:                  Install first node from USB/ISO. Simplest option.
+  # netboot_server_external: Run NetBoot server on a separate machine first.
+  # usb_answer_file:         Generate a USB drive with embedded answer file.
+  first_node_strategy: manual
+
+  # Advanced: Tinkerbell for datacenter-scale bare metal management.
+  # tinkerbell:
+  #   enabled: false
+  #   endpoint: "http://tink-server:42113"
+  #   token:    { from_env: TINKERBELL_API_KEY }
+
+
+# ── Components ────────────────────────────────────────────────────────────────
+# Each component can be deployed by Viceroy (internal), connected to an
+# existing service you already run (external), or disabled entirely.
+#
+# mode: internal  — Viceroy deploys and manages this service.
+# mode: external  — Viceroy connects to your existing instance.
+# mode: disabled  — Component is not used. (Not all components support this.)
+
+components:
+
+  # ── Authentication ─────────────────────────────────────────────────────────
+  # Note: auth cannot be disabled. All services require authentication.
+  auth:
+    mode: internal
+
+    # External OIDC/OAuth2 provider configuration.
+    # Supports any OIDC-compliant provider: Azure AD, Okta, Google Workspace,
+    # Keycloak, Authentik (self-managed), etc.
+    external:
+      issuer_url: ""
+      # Example for Azure AD:
+      # issuer_url: "https://login.microsoftonline.com/<tenant-id>/v2.0"
+      # Example for Google:
+      # issuer_url: "https://accounts.google.com"
+
+      provider: oidc     # oidc | saml
+
+      # Optional: management API for auto-registering OIDC client credentials.
+      # If not provided, client_id and client_secret must be set per-service below.
+      admin_api:
+        url:   ""
+        token: { from_env: AUTH_ADMIN_TOKEN }
+
+    internal:
+      # Authentik configuration (used only when mode: internal).
+      # Admin credentials are bootstrapped via environment variables.
+      admin:
+        email:    { from_env: AUTHENTIK_ADMIN_EMAIL }
+        password: { from_env: AUTHENTIK_ADMIN_PASSWORD }
+        token:    { from_env: AUTHENTIK_BOOTSTRAP_TOKEN }
+
+  # ── Reverse Proxy ──────────────────────────────────────────────────────────
+  reverse_proxy:
+    mode: internal
+
+    external:
+      # Provider for generating config snippets when mode: external.
+      # Viceroy writes routing rules to config_output_path.
+      # You are responsible for including them in your proxy configuration.
+      provider: nginx      # nginx | haproxy | caddy | apache | f5
+      config_output_path: /etc/nginx/conf.d/viceroy
+
+    internal:
+      # Traefik. Certificates via Let's Encrypt DNS-01 challenge (no open ports required).
+      acme_email: { from_env: ACME_EMAIL }
+
+  # ── Remote Access ──────────────────────────────────────────────────────────
+  remote_access:
+    mode: internal         # internal: Tailscale | external: existing VPN | disabled
+
+    external:
+      # All services bind to their configured internal IPs.
+      # Routing via your existing VPN is your responsibility.
+      notes: ""
+
+    internal:
+      # Tailscale configuration.
+      auth_key:         { from_env: TAILSCALE_AUTH_KEY }
+      advertise_routes: []  # Empty = advertise all three network CIDRs.
+
+  # ── DNS ────────────────────────────────────────────────────────────────────
+  dns:
+    mode: internal         # internal: Technitium DNS | external: existing DNS
+
+    external:
+      servers:
+        - "10.0.0.1"
+      # If your DNS supports dynamic record creation via API:
+      provider: none       # none | bind9 | cloudflare | route53 | powerdns
+
+    internal:
+      # Technitium DNS server.
+
+  # ── Object Storage ─────────────────────────────────────────────────────────
+  # Used for: Terraform state, workspace archives, Loki log chunks.
+  object_storage:
+    mode: internal         # internal: MinIO | external: any S3-compatible store
+
+    external:
+      endpoint:   ""       # Omit for AWS S3.
+      bucket:     viceroy
+      region:     us-east-1
+      credentials:
+        access_key: { from_env: S3_ACCESS_KEY }
+        secret_key:  { from_env: S3_SECRET_KEY }
+
+    internal:
+      # MinIO. Deployed on the management VLAN.
+
+  # ── Database ───────────────────────────────────────────────────────────────
+  # Shared PostgreSQL instance used by Authentik, Gitea, LiteLLM, n8n,
+  # Woodpecker, and Coder. Viceroy creates per-service databases automatically.
+  database:
+    mode: internal         # internal: PostgreSQL | external: existing PG / RDS / Cloud SQL
+
+    external:
+      host:     ""
+      port:     5432
+      ssl_mode: require    # disable | require | verify-full
+      admin_credentials:
+        username: { from_env: DB_ADMIN_USER }
+        password: { from_env: DB_ADMIN_PASSWORD }
+
+    internal:
+      # PostgreSQL.
+
+  # ── Monitoring ─────────────────────────────────────────────────────────────
+  monitoring:
+    mode: internal         # internal: full stack | external: existing | disabled
+
+    external:
+      prometheus_remote_write: ""
+      loki_url:                ""
+      grafana_url:             ""
+      # pull:      Expose /metrics endpoints for your Prometheus to scrape.
+      # push_only: Ship metrics out only. No local exporters exposed.
+      scrape_mode: pull
+
+    internal:
+      # Prometheus + Grafana + Loki + Blackbox Exporter + Pushgateway.
+
+  # ── Version Control ────────────────────────────────────────────────────────
+  version_control:
+    mode: internal         # internal: Gitea | external: GitHub / GitLab / Bitbucket
+
+    external:
+      provider: github     # github | gitlab | bitbucket | gitea
+      url:      ""         # For self-hosted instances only. Omit for github.com.
+      org:      ""
+      repo:     viceroy-config
+      token:    { from_env: GIT_TOKEN }
+
+    internal:
+      # Gitea. Initialized headlessly — no web wizard required.
+
+  # ── CI/CD ──────────────────────────────────────────────────────────────────
+  ci:
+    mode: internal         # internal: Woodpecker | external: existing CI | disabled
+
+    external:
+      # Viceroy generates pipeline definitions for your CI provider.
+      provider: github_actions  # github_actions | gitlab_ci | jenkins | circleci
+
+    internal:
+      # Woodpecker CI. Requires version_control to be configured.
+
+  # ── Backup ─────────────────────────────────────────────────────────────────
+  backup:
+    mode: internal         # internal: PBS + Restic | external: existing solution | disabled
+
+    external:
+      provider: ""         # veeam | nakivo | commvault | custom | none
+      notes: ""
+
+    internal:
+      # Proxmox Backup Server + Restic.
+      retention:
+        daily:   7
+        weekly:  4
+        monthly: 3
+
+  # ── Secrets Management ─────────────────────────────────────────────────────
+  secrets:
+    # sops:                 SOPS + age keypair. Default. Secrets encrypted in Git.
+    # vault:                HashiCorp Vault.
+    # aws_secrets_manager:  AWS Secrets Manager.
+    # azure_keyvault:       Azure Key Vault.
+    # gcp_secret_manager:   GCP Secret Manager.
+    mode: sops
+
+    # vault:
+    #   url:         ""
+    #   namespace:   viceroy
+    #   auth_method: token    # token | approle | kubernetes
+    #   token:       { from_env: VAULT_TOKEN }
+
+    # aws_secrets_manager:
+    #   region: us-east-1
+    #   prefix: viceroy/
+    #   # Uses infrastructure.aws.credentials
+
+    # azure_keyvault:
+    #   vault_url: ""
+    #   # Uses infrastructure.azure.credentials
+
+    # gcp_secret_manager:
+    #   project: ""
+    #   prefix:  viceroy-
+    #   # Uses infrastructure.gcp.credentials
+
+
+# ── Forge ─────────────────────────────────────────────────────────────────────
+# Infrastructure provisioning layer.
+# Packer builds base images. Terraform provisions VMs and LXCs.
+# Ansible configures everything running on them.
+
+forge:
+  packer:
+    # Base image builds. These run before Terraform can provision anything.
+    # Outputs are referenced automatically by Terraform modules.
+    builds:
+      - name: base           # Ubuntu 24.04, common packages, SSH config, hardening.
+        template_id: 9000    # Proxmox template VM ID to use for output.
+      - name: gpu            # Extends base. Adds NVIDIA drivers.
+        template_id: 9001
+      - name: service        # Extends base. Adds Docker Engine.
+        template_id: 9002
+      - name: workspace      # Extends service. Adds dev tooling and code-server.
+        template_id: 9003
+
+  ansible:
+    # Ansible connection settings.
+    remote_user: ubuntu
+    private_key_file: ~/.ssh/viceroy
+    # Additional vars passed to all playbooks.
+    extra_vars: {}
+
+
+# ── Gateway ───────────────────────────────────────────────────────────────────
+# Model serving and routing layer.
+# Ollama serves models locally. LiteLLM routes between local and commercial APIs.
+
+gateway:
+  # Models pulled automatically during Phase 2 setup.
+  # Validated against hardware.gpu.vram_gb — error raised if model exceeds VRAM.
+  models:
+    pull_on_setup:
+      - llama3.1:8b           # General purpose, fast. ~5GB VRAM.
+      - qwen2.5-coder:7b      # Coding assistant. ~4GB VRAM.
+    # Additional models can be pulled at any time:
+    #   viceroy gateway models pull <name>
+
+    # Embedding model for RAG (Open WebUI uses this automatically).
+    embedding: nomic-embed-text
+
+    # Ollama API endpoint (internal). Used by LiteLLM.
+    # Generated from services.ollama.ip — override only if non-standard.
+    # ollama_api: "http://10.0.1.10:11434"
+
+  # LiteLLM routing configuration.
+  routing:
+    # Routing strategy when multiple instances of the same model are available.
+    strategy: least-busy    # least-busy | round-robin | latency-based
+
+    # Default fallback chain: if a model fails, try the next in the list.
+    fallback_chain:
+      - local               # Try local models first.
+      - commercial          # Fall back to commercial APIs if local unavailable.
+
+    # Budget controls. Prevents unexpected API spend.
+    budgets:
+      # Maximum daily spend across all commercial APIs (USD).
+      daily_usd_limit: 10.00
+      # Action when limit is reached: block | warn | log
+      on_limit: warn
+
+  # Commercial API configuration.
+  # APIs are only called when explicitly requested or as a fallback.
+  # All keys managed via secrets — never hardcode here.
+  commercial_apis:
+    anthropic:
+      enabled: false
+      api_key: { from_env: ANTHROPIC_API_KEY }
+      # Models exposed via LiteLLM (in addition to local models).
+      models:
+        - claude-opus-4-5
+        - claude-sonnet-4-6
+
+    openai:
+      enabled: false
+      api_key: { from_env: OPENAI_API_KEY }
+      models:
+        - gpt-4o
+        - gpt-4o-mini
+
+    # Additional providers follow the same pattern.
+    # google:
+    #   enabled: false
+    #   api_key: { from_env: GOOGLE_API_KEY }
+    #   models: [gemini-1.5-pro]
+
+
+# ── Agent ─────────────────────────────────────────────────────────────────────
+# Autonomous AI execution layer.
+# OpenHands for long-running AI tasks. Sandboxed LXC containers for isolation.
+
+agent:
+  sandbox:
+    # Default resource limits for agent sandboxes.
+    # Override per-task via the sandbox provisioning API.
+    defaults:
+      cpu:         2
+      memory_mb:   2048
+      disk_gb:     20
+      ttl_minutes: 60        # Sandboxes destroyed after this. Hard cap: max_ttl_minutes.
+
+    max_ttl_minutes: 480     # 8 hours. Hard cap — cannot be overridden per-task.
+    max_output_gb:   10      # Maximum output directory size per sandbox.
+
+    # Network policy applied to all sandboxes by default.
+    network:
+      egress: deny           # deny | allow
+      # Hosts sandboxes may reach by default (empty = none).
+      # Individual tasks can request additional hosts at provisioning time.
+      default_allowed_hosts: []
+
+    # Sandbox profiles. Selected at provisioning time.
+    # Each profile is a named set of resource and network overrides.
+    profiles:
+      default:
+        cpu: 2
+        memory_mb: 2048
+        network_egress: deny
+        allowed_hosts: []
+
+      coding:
+        cpu: 4
+        memory_mb: 4096
+        network_egress: deny
+        # Allow package registries for dependency installation.
+        allowed_hosts:
+          - pypi.org
+          - npmjs.com
+          - crates.io
+          - pkg.go.dev
+          - github.com
+
+      research:
+        cpu: 2
+        memory_mb: 2048
+        network_egress: allow  # Research tasks need broad internet access.
+
+  # Workspace storage lifecycle.
+  # Manages persistence of sandbox outputs after containers are destroyed.
+  storage:
+    root: /var/lib/viceroy/workspaces
+
+    alerts:
+      warn_percent:     70   # Alert only — does not trigger any cleanup action.
+      critical_percent: 85
+
+    # Pressure response. Triggered when disk usage exceeds a threshold.
+    # Moves workspaces to cheaper storage. Never deletes.
+    pressure_response:
+      - at_percent:    80
+        transition_to: nearline
+        target:        oldest_unaccessed
+      - at_percent:    87
+        transition_to: object-store
+        target:        oldest_unaccessed
+      - at_percent:    94
+        transition_to: offsite
+        target:        oldest_unpinned_complete
+
+    # Storage tiers. Policies reference tiers by name only.
+    # Ordered by cost/speed (fastest first).
+    tiers:
+      - name:         primary
+        display_name: "Local NVMe"
+        provider:     local
+        config:
+          root:     /var/lib/viceroy/workspaces
+          compress: false
+
+      - name:         nearline
+        display_name: "Local Archive"
+        provider:     local
+        config:
+          root:     /mnt/archive/viceroy/workspaces
+          compress: true
+
+      - name:         object-store
+        display_name: "MinIO"
+        provider:     s3
+        config:
+          # Endpoint generated from services.minio config. Override if external.
+          endpoint: ""         # Auto-populated from components.object_storage config.
+          bucket:   viceroy-workspaces
+          prefix:   workspaces/
+          credentials:
+            access_key: { from_env: MINIO_ACCESS_KEY }
+            secret_key:  { from_env: MINIO_SECRET_KEY }
+
+      - name:         offsite
+        display_name: "Backblaze B2"
+        provider:     s3
+        config:
+          endpoint:   "https://s3.us-west-004.backblazeb2.com"
+          bucket:     ""       # Your B2 bucket name.
+          prefix:     viceroy/workspaces/
+          credentials:
+            access_key: { from_env: B2_ACCESS_KEY }
+            secret_key:  { from_env: B2_SECRET_KEY }
+
+      # Trash is just another tier. Remove this entry to disable trash entirely,
+      # in which case cleanup policies go directly to permanent deletion.
+      - name:         discarded
+        display_name: "Trash"
+        provider:     local
+        config:
+          root:     /var/lib/viceroy/trash
+          compress: false
+        metadata:
+          grace_period_days: 30
+          auto_purge:        true
+
+    # Retention policies. Evaluated top-to-bottom, first match wins.
+    # A workspace matching no policy is RETAINED. Default is always safety.
+    policies:
+      - name:   pinned
+        match:
+          pinned: true
+        action: retain
+
+      - name:   active-conversation
+        match:
+          conversation_status: active
+        action: retain
+
+      - name:   closed-conversation
+        match:
+          conversation_status: closed
+          age_days: { min: 1 }
+        action:  transition
+        to_tier: nearline
+
+      - name:   deleted-conversation
+        match:
+          conversation_status: deleted
+          age_days: { min: 7 }
+        action:  transition
+        to_tier: object-store
+
+      - name:   orphaned-stale
+        match:
+          has_conversation_id: false
+          last_accessed_days:  { min: 14 }
+          status:              complete
+        action:  transition
+        to_tier: nearline
+
+      - name:   cold-deleted-aged
+        match:
+          conversation_status: deleted
+          current_tier:        object-store
+          last_accessed_days:  { min: 90 }
+        action:  transition
+        to_tier: discarded
+
+      - name:   empty-error
+        match:
+          status:              error
+          output_size_bytes:   { max: 1024 }
+          age_days:            { min: 1 }
+        action:  transition
+        to_tier: discarded
+
+  # Workspace metadata database.
+  # Tracks workspace state, access history, tier location, and policy history.
+  workspace_database:
+    # sqlite:     Single file. Suitable for personal and small deployments.
+    # postgresql: Shared database. Suitable for multi-node deployments.
+    provider: sqlite
+
+    config:
+      path: /var/lib/viceroy/workspaces.db
+
+    # PostgreSQL example:
+    # provider: postgresql
+    # config:
+    #   host:      ""
+    #   port:      5432
+    #   database:  viceroy_workspaces
+    #   pool_size: 5
+    #   credentials:
+    #     username: { from_env: WORKSPACE_DB_USER }
+    #     password: { from_env: WORKSPACE_DB_PASSWORD }
+
+
+# ── Studio ────────────────────────────────────────────────────────────────────
+# Developer workspace layer.
+# Coder manages persistent development environments with AI assistance.
+
+studio:
+  # Default resource allocations for all workspace templates.
+  # Override per-template below.
+  defaults:
+    cpu_cores:  4
+    memory_mb:  8192
+    disk_gb:    50
+
+  # Workspace templates. Each is a Terraform module in terraform/coder/templates/.
+  templates:
+    - name:         ai-dev
+      display_name: "AI-Assisted Development"
+      description:  "Full VS Code environment with AI coding agents and persistent sessions."
+      default:      true
+
+    - name:         quick-task
+      display_name: "Quick Task"
+      description:  "Lightweight workspace for short tasks. Auto-stops after inactivity."
+      auto_stop_minutes: 120
+      defaults:
+        cpu_cores: 2
+        memory_mb: 4096
+
+  # AI tools configured in all Studio workspaces.
+  ai_tools:
+    # Continue.dev inline coding assistant (VS Code extension).
+    continue:
+      models:
+        - name:     "Local Coder"
+          provider: litellm
+          model:    "local/coding/qwen2.5-coder:7b"
+          use_for:  [autocomplete]
+
+        - name:     "Local Chat"
+          provider: litellm
+          model:    "local/llama3.1:8b"
+          use_for:  [chat, edit]
+
+        # Add commercial models when commercial_apis are enabled.
+        # - name:    "Claude (reasoning)"
+        #   provider: litellm
+        #   model:    claude-sonnet-4-6
+        #   use_for:  [chat]
+
+    # Aider terminal coding agent. Available in all workspace terminals.
+    aider:
+      default_model: "local/coding/qwen2.5-coder:7b"
+      # api_base auto-populated from services.litellm config.
+
+  # Workspace home directory storage.
+  home_storage:
+    tier:                    primary   # References agent.storage.tiers[].name.
+    snapshot_tier:           nearline
+    auto_snapshot:           true
+    snapshot_interval_hours: 24
+
+
+# ── Watch ─────────────────────────────────────────────────────────────────────
+# Observability and monitoring layer.
+# Prometheus for metrics, Grafana for dashboards, Loki for logs.
+
+watch:
+  retention:
+    prometheus_days: 30
+    loki_days:       60
+
+  # GPU monitoring. Requires NVIDIA DCGM exporter on GPU nodes.
+  gpu_monitoring: true
+
+  # Alert thresholds. Defaults are conservative — tune to your environment.
+  alerts:
+    disk_warn_percent:     70
+    disk_critical_percent: 85
+    gpu_temp_critical_c:   85      # Celsius. Sustained temperature threshold.
+    service_down_minutes:  2       # Alert after service unreachable for this long.
+    ssl_cert_expiry_days:  14      # Alert when cert expires within this window.
+    litellm_error_rate:    0.05    # Alert when error rate exceeds 5%.
+
+  # Notification channels for alerts.
+  notifications:
+    # Email via SMTP.
+    # email:
+    #   enabled: false
+    #   smtp_host: ""
+    #   smtp_port: 587
+    #   from:      { from_env: ALERT_EMAIL_FROM }
+    #   to:        { from_env: ALERT_EMAIL_TO }
+    #   password:  { from_env: SMTP_PASSWORD }
+
+    # Slack webhook.
+    # slack:
+    #   enabled: false
+    #   webhook_url: { from_env: SLACK_WEBHOOK_URL }
+    #   channel: "#viceroy-alerts"
+
+    # PagerDuty.
+    # pagerduty:
+    #   enabled: false
+    #   integration_key: { from_env: PAGERDUTY_KEY }
+
+
+# ── Services ──────────────────────────────────────────────────────────────────
+# Per-service IP assignments and optional name overrides.
+# All IPs must fall within the appropriate network CIDR.
+# hostname:     DNS name → <hostname>.<domain> (e.g. gateway.ai.local)
+# display_name: Shown in Authentik app portal and bookmarks.
+# subdomain:    External access via Traefik. Defaults to hostname.
+# internal_only: true = not registered as Authentik application.
+
+services:
+
+  # ── Management VLAN (10.0.0.x) ───────────────────────────────────────────
+  minio:
+    ip:           "10.0.0.20"
+    display_name: "Object Storage"
+    internal_only: true
+
+  pbs:
+    ip:           "10.0.0.5"
+    display_name: "Backup Server"
+    internal_only: true
+
+  dns:
+    ip:           "10.0.0.3"
+    internal_only: true
+
+  tailscale:
+    ip:           "10.0.0.4"
+    internal_only: true
+
+  # ── Services VM — hosts all Docker Compose stacks ────────────────────────
+  # The services VM IP. Individual service hostnames resolve here via Traefik.
+  services_vm:
+    ip: "10.0.1.5"
+
+  # ── Agents VM — runs OpenHands with its own Docker daemon ────────────────
+  agents_vm:
+    ip: "10.0.1.6"
+
+  # ── Gateway Layer ─────────────────────────────────────────────────────────
+  ollama:
+    ip:            "10.0.1.10"
+    hostname:      "ollama"
+    display_name:  "Ollama"
+    internal_only: true          # Accessed via LiteLLM, not directly.
+
+  litellm:
+    ip:           "10.0.1.11"
+    hostname:     "gateway"      # gateway.ai.local
+    display_name: "AI Gateway"
+
+  open_webui:
+    ip:           "10.0.1.12"
+    hostname:     "chat"         # chat.ai.local
+    display_name: "AI Assistant"
+
+  # ── Agent Layer ───────────────────────────────────────────────────────────
+  open_hands:
+    ip:           "10.0.1.6"     # Runs on agents_vm.
+    hostname:     "agent"        # agent.ai.local
+    display_name: "AI Agent"
+
+  # ── Studio Layer ──────────────────────────────────────────────────────────
+  coder:
+    ip:           "10.0.1.21"
+    hostname:     "studio"       # studio.ai.local
+    display_name: "Dev Studio"
+
+  # ── Watch Layer ───────────────────────────────────────────────────────────
+  prometheus:
+    hostname:      "prometheus"
+    display_name:  "Prometheus"
+    internal_only: true
+
+  grafana:
+    hostname:     "watch"        # watch.ai.local
+    display_name: "Monitoring"
+
+  loki:
+    hostname:      "loki"
+    internal_only: true
+
+  # ── Platform Services ─────────────────────────────────────────────────────
+  authentik:
+    hostname:     "auth"         # auth.ai.local
+    display_name: "Identity"
+
+  traefik:
+    hostname:      "traefik"
+    internal_only: true
+
+  gitea:
+    hostname:     "code"         # code.ai.local
+    display_name: "Code"
+
+  woodpecker:
+    hostname:     "ci"           # ci.ai.local
+    display_name: "CI/CD"
+
+  n8n:
+    hostname:     "automate"     # automate.ai.local
+    display_name: "Automation"
+
+
+# ── Version Overrides ─────────────────────────────────────────────────────────
+# Override specific versions from versions.yml.
+# Most users should leave this section empty.
+# Only override when you have a specific reason (testing, security patch, etc.).
+#
+# version_overrides:
+#   images:
+#     open_webui: "ghcr.io/open-webui/open-webui:v0.4.0-beta"
+#   native:
+#     ollama: "0.4.0"

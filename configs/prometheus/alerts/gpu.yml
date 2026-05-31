@@ -1,0 +1,45 @@
+# Viceroy — GPU Alerts
+
+groups:
+  - name: gpu
+    rules:
+      - alert: GPUHighTemperature
+        expr: DCGM_FI_DEV_GPU_TEMP > 85
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "GPU temperature above 85°C on {{ $labels.instance }}"
+          description: "GPU {{ $labels.gpu }} temperature is {{ $value }}°C."
+
+      - alert: GPUCriticalTemperature
+        expr: DCGM_FI_DEV_GPU_TEMP > 95
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "GPU temperature above 95°C on {{ $labels.instance }}"
+
+      - alert: GPUHighMemoryUsage
+        expr: (DCGM_FI_DEV_FB_USED / DCGM_FI_DEV_FB_FREE) * 100 > 95
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "GPU memory usage above 95% on {{ $labels.instance }}"
+
+      - alert: GPUHighUtilization
+        expr: DCGM_FI_DEV_GPU_UTIL > 95
+        for: 30m
+        labels:
+          severity: info
+        annotations:
+          summary: "GPU utilization sustained above 95% on {{ $labels.instance }}"
+
+      - alert: NvidiaDriverDown
+        expr: up{job="nvidia-dcgm"} == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "NVIDIA DCGM exporter down on {{ $labels.instance }}"

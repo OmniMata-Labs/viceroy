@@ -1,0 +1,42 @@
+# Viceroy — Multi Node Environment
+# Copy to production.auto.tfvars and fill in your values
+
+proxmox_api_url          = "https://10.0.0.1:8006/api2/json"
+proxmox_api_token_id     = "root@pam!viceroy"
+proxmox_api_token_secret = ""  # Set via environment variable
+proxmox_skip_tls_verify  = true
+
+ssh_public_key = "ssh-ed25519 AAAA... your-key"
+
+domain = "viceroy.example.com"
+
+nodes = {
+  pve01 = {
+    ip      = "10.0.0.1"
+    role    = "primary"
+    primary = true
+    gpu     = true
+  }
+  pve02 = {
+    ip      = "10.0.0.2"
+    role    = "compute"
+    primary = false
+    gpu     = false
+  }
+}
+
+management_cidr    = "10.0.0.0/24"
+management_gateway = "10.0.0.1"
+services_cidr      = "10.0.1.0/24"
+services_gateway   = "10.0.1.1"
+sandbox_cidr       = "10.0.2.0/24"
+
+dns_service_ip       = "10.0.0.3"
+tailscale_service_ip = "10.0.0.4"
+minio_ip             = "10.0.0.5"
+pbs_ip               = "10.0.0.6"
+ollama_ip            = "10.0.1.10"
+services_vm_ip       = "10.0.1.5"
+agents_vm_ip         = "10.0.1.6"
+
+storage_pool = "local-lvm"

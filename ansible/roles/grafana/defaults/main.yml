@@ -1,0 +1,19 @@
+---
+# Grafana dashboard configuration
+# Deployed via Docker Compose on services-vm
+
+# Configuration directory on the services-vm host
+grafana_config_dir: /opt/viceroy/grafana
+
+# Grafana listening port
+grafana_port: 3001
+
+# Domain for Grafana
+grafana_domain: "grafana.{{ viceroy_domain | default('viceroy.local') }}"
+
+# Admin credentials — password set via environment variable
+grafana_admin_user: admin
+grafana_admin_password: ""  # Set via environment variable
+
+# Docker Compose project directory
+grafana_compose_dir: /opt/viceroy/docker/services-vm

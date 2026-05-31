@@ -1,0 +1,36 @@
+# Viceroy Deploy Playbook
+# Applies configuration updates to all services
+---
+- name: Deploy all services
+  hosts: all
+  tags: [deploy]
+  roles:
+    - common
+
+- name: Deploy Docker services
+  hosts: docker_vms
+  tags: [deploy, docker]
+  roles:
+    - docker
+
+- name: Deploy services stack
+  hosts: services-vm
+  tags: [deploy, services]
+  roles:
+    - traefik
+    - authentik
+    - litellm
+    - open-webui
+    - prometheus
+    - grafana
+    - loki
+    - n8n
+    - coder
+    - gitea
+    - woodpecker
+
+- name: Deploy agents stack
+  hosts: agents-vm
+  tags: [deploy, agent]
+  roles:
+    - sandbox

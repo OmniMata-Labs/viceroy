@@ -1,0 +1,56 @@
+---
+- name: Create Gitea configuration directory
+  ansible.builtin.file:
+    path: "{{ gitea_config_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0750"
+
+- name: Create Gitea data directory
+  ansible.builtin.file:
+    path: "{{ gitea_config_dir }}/data"
+    state: directory
+    owner: root
+    group: root
+    mode: "0750"
+
+- name: Deploy Gitea app.ini configuration
+  ansible.builtin.template:
+    src: "{{ playbook_dir }}/../configs/gitea/app.ini.j2"
+    dest: "{{ gitea_config_dir }}/app.ini"
+    owner: root
+    group: root
+    mode: "0640"
+  notify:
+    - Restart gitea
+
+- name: Check if Gitea has been initialized
+  ansible.builtin.stat:
+    path: "{{ gitea_config_dir }}/.initialized"
+  register: gitea_initialized
+
+- name: Run Gitea headless initialization
+  ansible.builtin.command:
+    cmd: "python3 {{ gitea_init_script }}"
+  environment:
+    GITEA_URL: "http://localhost:{{ gitea_port }}"
+    GITEA_ADMIN_USER: "{{ gitea_admin_user }}"
+    GITEA_ADMIN_PASSWORD: "{{ gitea_admin_password }}"
+    GITEA_ADMIN_EMAIL: "{{ gitea_admin_email }}"
+  when: not gitea_initialized.stat.exists
+  changed_when: true
+  tags:
+    - gitea-init
+
+- name: Mark Gitea as initialized
+  ansible.builtin.file:
+    path: "{{ gitea_config_dir }}/.initialized"
+    state: touch
+    owner: root
+    group: root
+    mode: "0640"
+  when: not gitea_initialized.stat.exists
+  changed_when: false
+  tags:
+    - gitea-init

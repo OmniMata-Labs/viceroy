@@ -1,0 +1,20 @@
+---
+- name: Create Grafana configuration directory
+  ansible.builtin.file:
+    path: "{{ grafana_config_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0750"
+
+- name: Create Grafana provisioning directories
+  ansible.builtin.file:
+    path: "{{ grafana_config_dir }}/provisioning/{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0750"
+  loop:
+    - datasources
+    - dashboards
+    - notifiers

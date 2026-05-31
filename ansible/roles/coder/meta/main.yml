@@ -1,0 +1,18 @@
+---
+galaxy_info:
+  role_name: coder
+  author: Viceroy
+  description: Deploy and configure Coder workspace platform
+  license: proprietary
+  min_ansible_version: "2.15"
+  platforms:
+    - name: Ubuntu
+      versions:
+        - noble
+  galaxy_tags:
+    - coder
+    - workspaces
+    - development
+
+dependencies:
+  - role: docker

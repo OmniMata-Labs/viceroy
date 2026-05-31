@@ -1,0 +1,14 @@
+---
+- name: Restart woodpecker-server
+  community.docker.docker_compose_v2:
+    project_src: "{{ woodpecker_compose_dir }}"
+    services:
+      - woodpecker-server
+    state: restarted
+
+- name: Restart woodpecker-agent
+  community.docker.docker_compose_v2:
+    project_src: "{{ woodpecker_compose_dir }}"
+    services:
+      - woodpecker-agent
+    state: restarted

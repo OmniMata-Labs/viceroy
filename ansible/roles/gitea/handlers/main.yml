@@ -1,0 +1,7 @@
+---
+- name: Restart gitea
+  community.docker.docker_compose_v2:
+    project_src: "{{ gitea_compose_dir }}"
+    services:
+      - gitea
+    state: restarted

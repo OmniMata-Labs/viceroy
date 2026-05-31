@@ -1,0 +1,11 @@
+# Role: docker — Docker Engine installation
+
+docker_edition: ce
+docker_version: ""  # Set from versions.yml, empty means latest
+docker_data_root: /var/lib/docker
+docker_log_driver: json-file
+docker_log_max_size: 10m
+docker_log_max_file: "3"
+docker_default_address_pool: 172.17.0.0/12
+docker_users:
+  - "{{ common_user | default('viceroy') }}"

@@ -1,0 +1,22 @@
+# Update Proxmox host packages
+---
+- name: Update Proxmox hosts
+  hosts: proxmox_hosts
+  serial: 1
+  tasks:
+    - name: Update APT cache
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Upgrade packages
+      ansible.builtin.apt:
+        upgrade: dist
+        autoremove: true
+      notify: reboot if needed
+
+  handlers:
+    - name: reboot if needed
+      ansible.builtin.reboot:
+        reboot_timeout: 300
+      when: ansible_facts.get('reboot_required', false)

@@ -1,0 +1,6 @@
+---
+- name: restart dns
+  community.docker.docker_container:
+    name: technitium-dns
+    state: started
+    restart: true

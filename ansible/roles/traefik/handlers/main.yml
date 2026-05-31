@@ -1,0 +1,7 @@
+---
+- name: restart traefik
+  community.docker.docker_compose_v2:
+    project_src: /opt/viceroy/docker/services-vm
+    services:
+      - traefik
+    state: restarted

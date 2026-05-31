@@ -1,0 +1,24 @@
+---
+# Woodpecker CI configuration
+# Deployed via Docker Compose on services-vm
+
+# Configuration directory on the services-vm host
+woodpecker_config_dir: /opt/viceroy/woodpecker
+
+# Woodpecker server HTTP port
+woodpecker_server_port: 8000
+
+# Woodpecker gRPC port for agent communication
+woodpecker_grpc_port: 9000
+
+# Domain for Woodpecker
+woodpecker_domain: "ci.{{ viceroy_domain | default('viceroy.local') }}"
+
+# Gitea URL for Woodpecker integration
+woodpecker_gitea_url: "http://gitea:{{ gitea_port | default('3002') }}"
+
+# Agent secret for server-agent authentication — set via environment variable
+woodpecker_agent_secret: ""  # Set via environment variable
+
+# Docker Compose project directory
+woodpecker_compose_dir: /opt/viceroy/docker/services-vm

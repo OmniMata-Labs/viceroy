@@ -1,0 +1,7 @@
+# Update Docker Engine
+---
+- name: Update Docker Engine
+  hosts: docker_vms
+  serial: 1
+  roles:
+    - docker

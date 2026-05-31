@@ -1,0 +1,7 @@
+# Update all services
+---
+- import_playbook: proxmox_host.yml
+- import_playbook: lxc_os.yml
+- import_playbook: docker_engine.yml
+- import_playbook: docker_images.yml
+- import_playbook: ollama.yml

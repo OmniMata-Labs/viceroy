@@ -1,0 +1,14 @@
+# Role: minio — MinIO object storage
+
+minio_version: "{{ versions.images.minio | default('minio/minio:RELEASE.2024-10-02T17-50-41Z') }}"
+minio_data_dir: /opt/viceroy/minio/data
+minio_config_dir: /opt/viceroy/minio/config
+minio_ip: "{{ minio_service_ip | default('10.0.0.5') }}"
+minio_api_port: 9000
+minio_console_port: 9001
+minio_root_user: ""  # Set via environment variable
+minio_root_password: ""  # Set via environment variable
+minio_default_buckets:
+  - terraform-state
+  - viceroy-backups
+  - workspace-archives

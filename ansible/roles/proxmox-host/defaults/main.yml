@@ -1,0 +1,29 @@
+# Role: proxmox-host — Proxmox VE host configuration
+
+# Repository configuration
+proxmox_enterprise: false
+proxmox_subscription_key: ""
+
+# Packages
+proxmox_extra_packages:
+  - pve-headers
+  - build-essential
+  - dkms
+
+# GPU
+proxmox_gpu_enabled: "{{ has_gpu | default(false) }}"
+proxmox_gpu_vendor: nvidia
+proxmox_gpu_driver_version: "535"
+
+# ZFS
+proxmox_zfs_pools: []
+# - name: tank
+#   vdev: mirror /dev/sdb /dev/sdc
+#   datasets:
+#     - name: data
+#       mountpoint: /tank/data
+#     - name: vms
+#       mountpoint: /tank/vms
+
+# Kernel
+proxmox_overcommit_memory: 1

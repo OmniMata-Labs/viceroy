@@ -1,0 +1,16 @@
+---
+- name: Create Open WebUI configuration directory
+  ansible.builtin.file:
+    path: "{{ open_webui_config_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0750"
+
+- name: Create Open WebUI data directory
+  ansible.builtin.file:
+    path: "{{ open_webui_config_dir }}/data"
+    state: directory
+    owner: root
+    group: root
+    mode: "0750"

@@ -1,0 +1,26 @@
+---
+# Gitea git hosting configuration
+# Deployed via Docker Compose on services-vm
+
+# Configuration directory on the services-vm host
+gitea_config_dir: /opt/viceroy/gitea
+
+# Gitea HTTP listening port
+gitea_port: 3002
+
+# Gitea SSH listening port
+gitea_ssh_port: 2222
+
+# Domain for Gitea
+gitea_domain: "git.{{ viceroy_domain | default('viceroy.local') }}"
+
+# Admin user credentials — password set via environment variable
+gitea_admin_user: viceroy-admin
+gitea_admin_password: ""  # Set via environment variable
+gitea_admin_email: "admin@{{ viceroy_domain | default('viceroy.local') }}"
+
+# Docker Compose project directory
+gitea_compose_dir: /opt/viceroy/docker/services-vm
+
+# Path to gitea_init.py script
+gitea_init_script: /opt/viceroy/scripts/gitea_init.py

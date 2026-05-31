@@ -1,0 +1,37 @@
+---
+- name: Create Prometheus configuration directory
+  ansible.builtin.file:
+    path: "{{ prometheus_config_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0750"
+
+- name: Create Prometheus alerts directory
+  ansible.builtin.file:
+    path: "{{ prometheus_config_dir }}/alerts"
+    state: directory
+    owner: root
+    group: root
+    mode: "0750"
+
+- name: Deploy Prometheus configuration
+  ansible.builtin.template:
+    src: "{{ playbook_dir }}/../configs/prometheus/prometheus.yml.j2"
+    dest: "{{ prometheus_config_dir }}/prometheus.yml"
+    owner: root
+    group: root
+    mode: "0640"
+  notify:
+    - Restart prometheus
+
+- name: Deploy Prometheus alert rules
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "{{ prometheus_config_dir }}/alerts/{{ item | basename }}"
+    owner: root
+    group: root
+    mode: "0640"
+  loop: "{{ lookup('ansible.builtin.fileglob', playbook_dir + '/../configs/prometheus/alerts/*.yml', wantlist=True) }}"
+  notify:
+    - Restart prometheus

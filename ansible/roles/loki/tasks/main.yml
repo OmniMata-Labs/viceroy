@@ -1,0 +1,18 @@
+---
+- name: Create Loki configuration directory
+  ansible.builtin.file:
+    path: "{{ loki_config_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0750"
+
+- name: Deploy Loki configuration
+  ansible.builtin.template:
+    src: "{{ playbook_dir }}/../configs/loki/loki.yml.j2"
+    dest: "{{ loki_config_dir }}/loki.yml"
+    owner: root
+    group: root
+    mode: "0640"
+  notify:
+    - Restart loki

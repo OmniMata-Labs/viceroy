@@ -1,0 +1,17 @@
+---
+galaxy_info:
+  role_name: pbs
+  author: Viceroy
+  description: Configure Proxmox Backup Server directories and datastore
+  license: proprietary
+  min_ansible_version: "2.15"
+  platforms:
+    - name: Ubuntu
+      versions:
+        - noble
+  galaxy_tags:
+    - pbs
+    - backup
+    - proxmox
+
+dependencies: []

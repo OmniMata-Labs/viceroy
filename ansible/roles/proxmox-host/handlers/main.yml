@@ -1,0 +1,8 @@
+---
+- name: load nvidia modules
+  ansible.builtin.modprobe:
+    name: "{{ item }}"
+    state: present
+  loop:
+    - nvidia
+    - nvidia_uvm

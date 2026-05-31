@@ -1,0 +1,63 @@
+---
+- name: Install proxmoxer Python package
+  ansible.builtin.pip:
+    name: proxmoxer
+    state: present
+
+- name: Create sandbox scripts directory
+  ansible.builtin.file:
+    path: "{{ sandbox_scripts_dir }}"
+    state: directory
+    owner: "{{ sandbox_viceroy_user }}"
+    group: "{{ sandbox_viceroy_user }}"
+    mode: "0750"
+
+- name: Copy sandbox management scripts
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "{{ sandbox_scripts_dir }}/{{ item | basename }}"
+    owner: "{{ sandbox_viceroy_user }}"
+    group: "{{ sandbox_viceroy_user }}"
+    mode: "0750"
+  loop:
+    - "{{ playbook_dir }}/../scripts/sandbox_create.py"
+    - "{{ playbook_dir }}/../scripts/sandbox_destroy.py"
+    - "{{ playbook_dir }}/../scripts/sandbox_watchdog.py"
+
+- name: Deploy sandbox-watchdog systemd service
+  ansible.builtin.template:
+    src: sandbox-watchdog.service.j2
+    dest: /etc/systemd/system/sandbox-watchdog.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify:
+    - Reload systemd daemon
+    - Restart sandbox-watchdog timer
+
+- name: Deploy sandbox-watchdog systemd timer
+  ansible.builtin.template:
+    src: sandbox-watchdog.timer.j2
+    dest: /etc/systemd/system/sandbox-watchdog.timer
+    owner: root
+    group: root
+    mode: "0644"
+  notify:
+    - Reload systemd daemon
+    - Restart sandbox-watchdog timer
+
+- name: Enable and start sandbox-watchdog timer
+  ansible.builtin.systemd:
+    name: sandbox-watchdog.timer
+    enabled: true
+    state: started
+    daemon_reload: true
+
+- name: Configure sudoers for sandbox operations
+  ansible.builtin.template:
+    src: sandbox-sudoers.j2
+    dest: "/etc/sudoers.d/viceroy-sandbox"
+    owner: root
+    group: root
+    mode: "0440"
+    validate: "visudo -cf %s"

@@ -1,0 +1,11 @@
+# Role: dns — Technitium DNS Server
+
+dns_version: "{{ versions.images.technitium_dns | default('technitium/dns-server:12.3') }}"
+dns_ip: "{{ dns_service_ip | default('10.0.0.3') }}"
+dns_port: 53
+dns_web_port: 5380
+dns_data_dir: /opt/viceroy/dns/data
+dns_upstream_servers:
+  - 1.1.1.1
+  - 8.8.8.8
+dns_domain: "{{ viceroy_domain | default('viceroy.local') }}"

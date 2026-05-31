@@ -1,0 +1,43 @@
+# Role: common — Base OS configuration
+# Applied to all managed hosts
+
+# Packages to install on all hosts
+common_packages:
+  - curl
+  - wget
+  - git
+  - jq
+  - python3
+  - python3-pip
+  - tmux
+  - htop
+  - unzip
+  - ca-certificates
+  - gnupg
+  - lsb-release
+  - apt-transport-https
+
+# Timezone
+common_timezone: "{{ viceroy_timezone | default('UTC') }}"
+
+# NTP
+common_ntp_servers:
+  - 0.pool.ntp.org
+  - 1.pool.ntp.org
+
+# SSH hardening
+common_ssh_port: 22
+common_ssh_password_auth: false
+common_ssh_root_login: "prohibit-password"
+common_ssh_public_key: "{{ viceroy_ssh_public_key | default('') }}"
+
+# System user
+common_user: viceroy
+common_user_shell: /bin/bash
+
+# UFW
+common_ufw_enabled: true
+common_ufw_default_incoming: deny
+common_ufw_default_outgoing: allow
+common_ufw_allow_ports:
+  - "{{ common_ssh_port }}"

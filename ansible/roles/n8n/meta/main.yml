@@ -1,0 +1,18 @@
+---
+galaxy_info:
+  role_name: n8n
+  author: Viceroy
+  description: Deploy and configure n8n workflow automation
+  license: proprietary
+  min_ansible_version: "2.15"
+  platforms:
+    - name: Ubuntu
+      versions:
+        - noble
+  galaxy_tags:
+    - n8n
+    - automation
+    - workflows
+
+dependencies:
+  - role: docker

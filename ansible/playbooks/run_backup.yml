@@ -1,0 +1,19 @@
+# Viceroy Backup Playbook
+---
+- name: Run backups
+  hosts: proxmox_hosts
+  tags: [backup]
+  tasks:
+    - name: Create ZFS snapshot
+      ansible.builtin.command:
+        cmd: "zfs snapshot {{ zfs_dataset | default('rpool/data') }}@viceroy-{{ ansible_date_time.iso8601_basic_short }}"
+      changed_when: true
+
+    - name: Prune old snapshots (keep last 7)
+      ansible.builtin.shell:
+        cmd: |
+          zfs list -t snapshot -o name -H | \
+            grep '@viceroy-' | \
+            head -n -7 | \
+            xargs -r -n1 zfs destroy
+      changed_when: false

@@ -1,0 +1,28 @@
+---
+- name: Create Coder configuration directory
+  ansible.builtin.file:
+    path: "{{ coder_config_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0750"
+
+- name: Create Coder templates directory
+  ansible.builtin.file:
+    path: "{{ coder_config_dir }}/templates"
+    state: directory
+    owner: root
+    group: root
+    mode: "0750"
+
+- name: Deploy Coder workspace templates
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "{{ coder_config_dir }}/templates/"
+    owner: root
+    group: root
+    mode: "0640"
+  loop: "{{ lookup('ansible.builtin.fileglob', playbook_dir + '/../terraform/coder/templates/*', wantlist=True) }}"
+  when: lookup('ansible.builtin.fileglob', playbook_dir + '/../terraform/coder/templates/*', wantlist=True) | length > 0
+  notify:
+    - Restart coder

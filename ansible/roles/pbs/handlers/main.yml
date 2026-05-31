@@ -1,0 +1,7 @@
+---
+# PBS runs natively on Proxmox, not via Docker Compose.
+# This handler is a placeholder for consistency.
+- name: Restart pbs
+  ansible.builtin.debug:
+    msg: "PBS runs natively on Proxmox — restart via Proxmox management interface if needed"
+  changed_when: false

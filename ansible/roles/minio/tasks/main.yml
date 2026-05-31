@@ -1,0 +1,55 @@
+# Role: minio — MinIO object storage
+---
+- name: Create MinIO directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop:
+    - "{{ minio_data_dir }}"
+    - "{{ minio_config_dir }}"
+
+- name: Deploy MinIO container
+  community.docker.docker_container:
+    name: minio
+    image: "{{ minio_version }}"
+    state: started
+    restart_policy: unless-stopped
+    command: server /data --console-address ":9001"
+    ports:
+      - "{{ minio_ip }}:{{ minio_api_port }}:9000"
+      - "{{ minio_ip }}:{{ minio_console_port }}:9001"
+    volumes:
+      - "{{ minio_data_dir }}:/data"
+    env:
+      MINIO_ROOT_USER: "{{ minio_root_user }}"
+      MINIO_ROOT_PASSWORD: "{{ minio_root_password }}"
+    memory: 512m
+    cpus: 1.0
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    log_driver: json-file
+    log_options:
+      max-size: "10m"
+      max-file: "3"
+
+- name: Wait for MinIO to be ready
+  ansible.builtin.uri:
+    url: "http://{{ minio_ip }}:{{ minio_api_port }}/minio/health/ready"
+    status_code: 200
+  register: minio_health
+  retries: 30
+  delay: 2
+  until: minio_health.status == 200
+
+- name: Create default buckets
+  ansible.builtin.command:
+    cmd: >-
+      docker exec minio mc mb --ignore-existing local/{{ item }}
+  loop: "{{ minio_default_buckets }}"
+  changed_when: false

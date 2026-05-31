@@ -1,0 +1,18 @@
+---
+# Open WebUI configuration
+# Deployed via Docker Compose on services-vm
+
+# Configuration directory on the services-vm host
+open_webui_config_dir: /opt/viceroy/open-webui
+
+# Open WebUI listening port
+open_webui_port: 3000
+
+# Domain for Open WebUI
+open_webui_domain: "chat.{{ viceroy_domain | default('viceroy.local') }}"
+
+# Ollama API base URL
+open_webui_ollama_url: "http://{{ ollama_ip | default('10.0.1.10') }}:11434"
+
+# Docker Compose project directory
+open_webui_compose_dir: /opt/viceroy/docker/services-vm

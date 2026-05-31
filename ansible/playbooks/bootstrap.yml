@@ -1,0 +1,69 @@
+# Viceroy Bootstrap Playbook
+# Run after Terraform provisioning to configure all services
+---
+- name: Configure Proxmox hosts
+  hosts: proxmox_hosts
+  tags: [proxmox]
+  roles:
+    - common
+    - proxmox-host
+
+- name: Configure LXC services
+  hosts: lxc_services
+  tags: [lxc]
+  roles:
+    - common
+
+- name: Configure DNS
+  hosts: dns
+  tags: [dns, foundation]
+  roles:
+    - dns
+
+- name: Configure Tailscale
+  hosts: tailscale
+  tags: [tailscale, foundation]
+  roles:
+    - tailscale
+
+- name: Configure MinIO
+  hosts: minio
+  tags: [minio, platform]
+  roles:
+    - minio
+
+- name: Configure Ollama
+  hosts: ollama
+  tags: [ollama, gateway]
+  roles:
+    - ollama
+
+- name: Configure Docker VMs
+  hosts: docker_vms
+  tags: [docker]
+  roles:
+    - common
+    - docker
+
+- name: Deploy services stack
+  hosts: services-vm
+  tags: [services]
+  roles:
+    - traefik
+    - authentik
+    - litellm
+    - open-webui
+    - prometheus
+    - grafana
+    - loki
+    - n8n
+    - coder
+    - gitea
+    - woodpecker
+    - pbs
+
+- name: Deploy agents stack
+  hosts: agents-vm
+  tags: [agent]
+  roles:
+    - sandbox

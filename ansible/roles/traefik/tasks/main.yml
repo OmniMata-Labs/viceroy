@@ -1,0 +1,31 @@
+# Role: traefik — Reverse proxy
+---
+- name: Create Traefik config directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop:
+    - "{{ traefik_config_dir }}"
+    - "{{ traefik_config_dir }}/dynamic"
+    - "{{ traefik_config_dir }}/acme"
+
+- name: Deploy Traefik static configuration
+  ansible.builtin.template:
+    src: traefik.yml.j2
+    dest: "{{ traefik_config_dir }}/traefik.yml"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: restart traefik
+
+- name: Deploy Traefik dynamic middleware configuration
+  ansible.builtin.template:
+    src: middlewares.yml.j2
+    dest: "{{ traefik_config_dir }}/dynamic/middlewares.yml"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: restart traefik

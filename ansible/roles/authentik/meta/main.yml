@@ -1,0 +1,18 @@
+---
+galaxy_info:
+  role_name: authentik
+  author: Viceroy
+  description: Deploy and configure Authentik identity provider
+  license: proprietary
+  min_ansible_version: "2.15"
+  platforms:
+    - name: Ubuntu
+      versions:
+        - noble
+  galaxy_tags:
+    - authentik
+    - identity
+    - sso
+
+dependencies:
+  - role: docker

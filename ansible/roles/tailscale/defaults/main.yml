@@ -1,0 +1,8 @@
+# Role: tailscale — Tailscale VPN
+
+tailscale_version: "{{ versions.native.tailscale | default('1.74.1') }}"
+tailscale_auth_key: ""  # Set via environment variable
+tailscale_advertise_routes: []
+tailscale_accept_routes: true
+tailscale_accept_dns: false
+tailscale_exit_node: false

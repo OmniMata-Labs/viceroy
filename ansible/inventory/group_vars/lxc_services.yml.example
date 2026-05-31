@@ -1,0 +1,2 @@
+# LXC services group variables — Example
+lxc_default_storage: local-lvm

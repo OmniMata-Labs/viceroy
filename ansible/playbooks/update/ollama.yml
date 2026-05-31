@@ -1,0 +1,6 @@
+# Update Ollama
+---
+- name: Update Ollama
+  hosts: ollama
+  roles:
+    - ollama

@@ -1,0 +1,18 @@
+---
+galaxy_info:
+  role_name: sandbox
+  author: Viceroy
+  description: Deploy Proxmox API sandbox automation for AI agents
+  license: proprietary
+  min_ansible_version: "2.15"
+  platforms:
+    - name: Ubuntu
+      versions:
+        - noble
+  galaxy_tags:
+    - sandbox
+    - proxmox
+    - agents
+
+dependencies:
+  - role: docker

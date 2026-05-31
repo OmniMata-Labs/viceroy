@@ -1,0 +1,15 @@
+# Update LXC container OS packages
+---
+- name: Update LXC OS packages
+  hosts: lxc_services
+  serial: 1
+  tasks:
+    - name: Update APT cache
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Upgrade packages
+      ansible.builtin.apt:
+        upgrade: safe
+        autoremove: true

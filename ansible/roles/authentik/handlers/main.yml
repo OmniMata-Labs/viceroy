@@ -1,0 +1,14 @@
+---
+- name: Restart authentik-server
+  community.docker.docker_compose_v2:
+    project_src: "{{ authentik_compose_dir }}"
+    services:
+      - authentik-server
+    state: restarted
+
+- name: Restart authentik-worker
+  community.docker.docker_compose_v2:
+    project_src: "{{ authentik_compose_dir }}"
+    services:
+      - authentik-worker
+    state: restarted

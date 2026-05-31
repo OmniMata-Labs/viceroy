@@ -1,0 +1,12 @@
+---
+galaxy_info:
+  role_name: docker
+  author: Viceroy
+  description: Docker Engine installation and configuration
+  license: proprietary
+  min_ansible_version: "2.15"
+  platforms:
+    - name: Ubuntu
+      versions:
+        - noble
+dependencies: []

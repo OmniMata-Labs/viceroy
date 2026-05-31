@@ -1,0 +1,8 @@
+# Role: traefik — Reverse proxy
+
+traefik_config_dir: /opt/viceroy/traefik
+traefik_acme_email: ""
+traefik_domain: "{{ viceroy_domain | default('viceroy.local') }}"
+traefik_dashboard_enabled: true
+traefik_log_level: INFO
+traefik_authentik_url: "http://authentik-server:9000"

@@ -1,0 +1,25 @@
+# Viceroy Rollback Playbook
+---
+- name: Rollback services
+  hosts: docker_vms
+  tags: [rollback]
+  tasks:
+    - name: Stop current services
+      community.docker.docker_compose_v2:
+        project_src: /opt/viceroy/docker
+        state: absent
+      ignore_errors: true
+
+    - name: Restore from snapshot
+      ansible.builtin.command:
+        cmd: >
+          python3 /opt/viceroy/scripts/restore_snapshot.py
+          zfs --dataset {{ zfs_dataset | default('rpool/data') }}
+          --snapshot pre-deploy
+          --target /opt/viceroy
+      changed_when: true
+
+    - name: Restart services
+      community.docker.docker_compose_v2:
+        project_src: /opt/viceroy/docker
+        state: present

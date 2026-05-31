@@ -1,0 +1,54 @@
+# Role: tailscale — Tailscale VPN
+---
+- name: Add Tailscale GPG key
+  ansible.builtin.get_url:
+    url: https://pkgs.tailscale.com/stable/ubuntu/{{ ansible_distribution_release }}.noarmor.gpg
+    dest: /etc/apt/keyrings/tailscale.gpg
+    mode: "0644"
+
+- name: Add Tailscale APT repository
+  ansible.builtin.apt_repository:
+    repo: >-
+      deb [signed-by=/etc/apt/keyrings/tailscale.gpg]
+      https://pkgs.tailscale.com/stable/ubuntu
+      {{ ansible_distribution_release }} main
+    state: present
+    filename: tailscale
+
+- name: Install Tailscale
+  ansible.builtin.apt:
+    name: tailscale
+    state: present
+    update_cache: true
+
+- name: Enable IP forwarding for routes
+  ansible.posix.sysctl:
+    name: "{{ item }}"
+    value: "1"
+    state: present
+    sysctl_set: true
+    reload: true
+  loop:
+    - net.ipv4.ip_forward
+    - net.ipv6.conf.all.forwarding
+  when: tailscale_advertise_routes | length > 0
+
+- name: Start and enable Tailscale
+  ansible.builtin.systemd:
+    name: tailscaled
+    state: started
+    enabled: true
+
+- name: Authenticate Tailscale
+  ansible.builtin.command:
+    cmd: >-
+      tailscale up
+      --authkey={{ tailscale_auth_key }}
+      {% if tailscale_advertise_routes | length > 0 %}
+      --advertise-routes={{ tailscale_advertise_routes | join(',') }}
+      {% endif %}
+      {% if tailscale_accept_routes %}--accept-routes{% endif %}
+      {% if not tailscale_accept_dns %}--accept-dns=false{% endif %}
+      {% if tailscale_exit_node %}--advertise-exit-node{% endif %}
+  changed_when: false
+  when: tailscale_auth_key | length > 0

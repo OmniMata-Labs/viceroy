@@ -1,0 +1,16 @@
+---
+- name: Create PBS configuration directory
+  ansible.builtin.file:
+    path: "{{ pbs_config_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0750"
+
+- name: Create PBS datastore directory
+  ansible.builtin.file:
+    path: "{{ pbs_datastore }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0750"

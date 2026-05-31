@@ -1,0 +1,18 @@
+---
+# n8n workflow automation configuration
+# Deployed via Docker Compose on services-vm
+
+# Configuration directory on the services-vm host
+n8n_config_dir: /opt/viceroy/n8n
+
+# n8n listening port
+n8n_port: 5678
+
+# Domain for n8n
+n8n_domain: "n8n.{{ viceroy_domain | default('viceroy.local') }}"
+
+# Encryption key for credentials — set via environment variable
+n8n_encryption_key: ""  # Set via environment variable
+
+# Docker Compose project directory
+n8n_compose_dir: /opt/viceroy/docker/services-vm

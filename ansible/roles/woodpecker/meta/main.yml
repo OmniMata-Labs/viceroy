@@ -1,0 +1,18 @@
+---
+galaxy_info:
+  role_name: woodpecker
+  author: Viceroy
+  description: Deploy and configure Woodpecker CI/CD
+  license: proprietary
+  min_ansible_version: "2.15"
+  platforms:
+    - name: Ubuntu
+      versions:
+        - noble
+  galaxy_tags:
+    - woodpecker
+    - ci
+    - cd
+
+dependencies:
+  - role: docker

@@ -1,0 +1,21 @@
+---
+# LiteLLM proxy configuration
+# Deployed via Docker Compose on services-vm
+
+# Configuration directory on the services-vm host
+litellm_config_dir: /opt/viceroy/litellm
+
+# LiteLLM listening port
+litellm_port: 4000
+
+# Master API key — set via environment variable
+litellm_master_key: ""  # Set via environment variable
+
+# Database URL for LiteLLM — set via environment variable
+litellm_database_url: ""  # Set via environment variable
+
+# Ollama API base URL
+litellm_ollama_url: "http://{{ ollama_ip | default('10.0.1.10') }}:11434"
+
+# Docker Compose project directory
+litellm_compose_dir: /opt/viceroy/docker/services-vm

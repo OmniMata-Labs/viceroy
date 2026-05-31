@@ -1,0 +1,15 @@
+---
+# Loki log aggregation configuration
+# Deployed via Docker Compose on services-vm
+
+# Configuration directory on the services-vm host
+loki_config_dir: /opt/viceroy/loki
+
+# Loki listening port
+loki_port: 3100
+
+# Log retention period
+loki_retention_period: 744h
+
+# Docker Compose project directory
+loki_compose_dir: /opt/viceroy/docker/services-vm

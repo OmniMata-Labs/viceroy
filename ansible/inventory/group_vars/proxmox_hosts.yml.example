@@ -1,0 +1,5 @@
+# Proxmox host group variables — Example
+proxmox_enterprise: false
+proxmox_subscription_key: ""
+gpu_vendor: nvidia
+gpu_driver_version: "535"

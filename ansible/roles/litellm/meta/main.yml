@@ -1,0 +1,18 @@
+---
+galaxy_info:
+  role_name: litellm
+  author: Viceroy
+  description: Deploy and configure LiteLLM proxy for model routing
+  license: proprietary
+  min_ansible_version: "2.15"
+  platforms:
+    - name: Ubuntu
+      versions:
+        - noble
+  galaxy_tags:
+    - litellm
+    - ai
+    - proxy
+
+dependencies:
+  - role: docker

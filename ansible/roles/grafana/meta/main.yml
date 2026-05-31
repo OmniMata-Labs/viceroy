@@ -1,0 +1,18 @@
+---
+galaxy_info:
+  role_name: grafana
+  author: Viceroy
+  description: Deploy and configure Grafana dashboards
+  license: proprietary
+  min_ansible_version: "2.15"
+  platforms:
+    - name: Ubuntu
+      versions:
+        - noble
+  galaxy_tags:
+    - grafana
+    - dashboards
+    - observability
+
+dependencies:
+  - role: docker

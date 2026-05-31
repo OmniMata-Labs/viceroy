@@ -1,0 +1,10 @@
+# Role: ollama — Ollama model serving
+
+ollama_version: "{{ versions.native.ollama | default('0.3.12') }}"
+ollama_host: "0.0.0.0"
+ollama_port: 11434
+ollama_user: ollama
+ollama_group: ollama
+ollama_install_dir: /usr/local/bin
+ollama_models_dir: /var/lib/ollama/models
+ollama_gpu_enabled: true

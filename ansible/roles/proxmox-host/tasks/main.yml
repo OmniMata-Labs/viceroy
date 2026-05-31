@@ -1,0 +1,95 @@
+# Role: proxmox-host — Proxmox VE host configuration
+---
+# ── Repository Configuration ────────────────────────────────────────────────
+- name: Remove enterprise repository if not subscribed
+  ansible.builtin.apt_repository:
+    repo: "deb https://enterprise.proxmox.com/debian/pve {{ ansible_distribution_release }} pve-enterprise"
+    state: absent
+  when: not proxmox_enterprise
+  tags: [repos]
+
+- name: Add community repository
+  ansible.builtin.apt_repository:
+    repo: "deb http://download.proxmox.com/debian/pve {{ ansible_distribution_release }} pve-no-subscription"
+    state: present
+    filename: pve-no-subscription
+  when: not proxmox_enterprise
+  tags: [repos]
+
+# ── Packages ────────────────────────────────────────────────────────────────
+- name: Install Proxmox extra packages
+  ansible.builtin.apt:
+    name: "{{ proxmox_extra_packages }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+  tags: [packages]
+
+# ── GPU Drivers ─────────────────────────────────────────────────────────────
+- name: Install NVIDIA driver prerequisites
+  ansible.builtin.apt:
+    name:
+      - build-essential
+      - dkms
+      - "pve-headers-{{ ansible_kernel }}"
+    state: present
+  when: proxmox_gpu_enabled | bool and proxmox_gpu_vendor == 'nvidia'
+  tags: [gpu]
+
+- name: Add NVIDIA driver repository key
+  ansible.builtin.apt_key:
+    url: https://nvidia.github.io/libnvidia-container/gpgkey
+    state: present
+  when: proxmox_gpu_enabled | bool and proxmox_gpu_vendor == 'nvidia'
+  tags: [gpu]
+
+- name: Install NVIDIA drivers
+  ansible.builtin.apt:
+    name:
+      - "nvidia-driver-{{ proxmox_gpu_driver_version }}"
+      - nvidia-smi
+    state: present
+  when: proxmox_gpu_enabled | bool and proxmox_gpu_vendor == 'nvidia'
+  notify: load nvidia modules
+  tags: [gpu]
+
+- name: Blacklist nouveau driver
+  ansible.builtin.copy:
+    content: |
+      blacklist nouveau
+      options nouveau modeset=0
+    dest: /etc/modprobe.d/blacklist-nouveau.conf
+    owner: root
+    group: root
+    mode: "0644"
+  when: proxmox_gpu_enabled | bool and proxmox_gpu_vendor == 'nvidia'
+  tags: [gpu]
+
+# ── ZFS ─────────────────────────────────────────────────────────────────────
+- name: Create ZFS pools
+  ansible.builtin.command:
+    cmd: "zpool create {{ item.name }} {{ item.vdev }}"
+    creates: "/{{ item.name }}"
+  loop: "{{ proxmox_zfs_pools }}"
+  when: proxmox_zfs_pools | length > 0
+  tags: [zfs]
+
+- name: Create ZFS datasets
+  community.general.zfs:
+    name: "{{ item.0.name }}/{{ item.1.name }}"
+    state: present
+    extra_zfs_properties:
+      mountpoint: "{{ item.1.mountpoint }}"
+  loop: "{{ proxmox_zfs_pools | subelements('datasets', skip_missing=True) }}"
+  when: proxmox_zfs_pools | length > 0
+  tags: [zfs]
+
+# ── Kernel Tuning ───────────────────────────────────────────────────────────
+- name: Set kernel overcommit memory
+  ansible.posix.sysctl:
+    name: vm.overcommit_memory
+    value: "{{ proxmox_overcommit_memory }}"
+    state: present
+    sysctl_set: true
+    reload: true
+  tags: [overcommit]

@@ -1,0 +1,19 @@
+---
+- name: Create Authentik configuration directory
+  ansible.builtin.file:
+    path: "{{ authentik_config_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0750"
+
+- name: Deploy Authentik environment configuration
+  ansible.builtin.template:
+    src: env.j2
+    dest: "{{ authentik_config_dir }}/env"
+    owner: root
+    group: root
+    mode: "0640"
+  notify:
+    - Restart authentik-server
+    - Restart authentik-worker

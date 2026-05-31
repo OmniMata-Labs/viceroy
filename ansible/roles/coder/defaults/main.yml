@@ -1,0 +1,18 @@
+---
+# Coder workspace platform configuration
+# Deployed via Docker Compose on services-vm
+
+# Configuration directory on the services-vm host
+coder_config_dir: /opt/viceroy/coder
+
+# Coder listening port
+coder_port: 7080
+
+# Domain for Coder
+coder_domain: "coder.{{ viceroy_domain | default('viceroy.local') }}"
+
+# Coder access URL
+coder_access_url: "https://coder.{{ viceroy_domain | default('viceroy.local') }}"
+
+# Docker Compose project directory
+coder_compose_dir: /opt/viceroy/docker/services-vm

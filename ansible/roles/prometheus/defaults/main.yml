@@ -1,0 +1,18 @@
+---
+# Prometheus monitoring configuration
+# Deployed via Docker Compose on services-vm
+
+# Configuration directory on the services-vm host
+prometheus_config_dir: /opt/viceroy/prometheus
+
+# Prometheus listening port
+prometheus_port: 9090
+
+# Data retention period
+prometheus_retention: 30d
+
+# Global scrape interval
+prometheus_scrape_interval: 15s
+
+# Docker Compose project directory
+prometheus_compose_dir: /opt/viceroy/docker/services-vm

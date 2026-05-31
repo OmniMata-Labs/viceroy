@@ -1,0 +1,18 @@
+---
+# Authentik identity provider configuration
+# Deployed via Docker Compose on services-vm
+
+# Domain for Authentik
+authentik_domain: "{{ viceroy_domain | default('viceroy.local') }}"
+
+# Configuration directory on the services-vm host
+authentik_config_dir: /opt/viceroy/authentik
+
+# Enable/disable error reporting to Authentik upstream
+authentik_error_reporting: false
+
+# Log level: debug, info, warning, error
+authentik_log_level: info
+
+# Docker Compose project directory
+authentik_compose_dir: /opt/viceroy/docker/services-vm

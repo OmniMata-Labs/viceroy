@@ -1,0 +1,15 @@
+---
+# Proxmox Backup Server (PBS) configuration
+# PBS runs natively on Proxmox — this role manages its configuration
+
+# Configuration directory
+pbs_config_dir: /opt/viceroy/pbs
+
+# PBS datastore path
+pbs_datastore: /opt/viceroy/pbs/datastore
+
+# PBS service IP address
+pbs_ip: "{{ pbs_service_ip | default('10.0.0.6') }}"
+
+# PBS web interface port
+pbs_port: 8007

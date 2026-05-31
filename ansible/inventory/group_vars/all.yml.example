@@ -1,0 +1,25 @@
+# Viceroy — Global Ansible Variables Example
+# Copy to all.yml and fill in your values
+
+viceroy_domain: viceroy.local
+viceroy_timezone: UTC
+
+# SSH
+viceroy_ssh_public_key: "ssh-ed25519 AAAA..."
+
+# DNS
+dns_ip: 10.0.0.3
+dns_upstream: 1.1.1.1
+
+# Network
+management_gateway: 10.0.0.1
+services_gateway: 10.0.1.1
+
+# Storage
+storage_pool: local-lvm
+
+# Service IPs
+ollama_ip: 10.0.1.10
+services_vm_ip: 10.0.1.5
+agents_vm_ip: 10.0.1.6
+minio_ip: 10.0.0.5

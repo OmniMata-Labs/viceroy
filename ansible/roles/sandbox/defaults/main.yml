@@ -1,0 +1,23 @@
+---
+# Agent sandbox automation configuration
+# Manages Proxmox LXC sandboxes for AI agent execution
+
+# Directory for Viceroy sandbox scripts
+sandbox_scripts_dir: /opt/viceroy/scripts
+
+# Proxmox API URL for sandbox management
+sandbox_proxmox_api_url: "https://{{ groups['proxmox_hosts'][0] | default('localhost') }}:8006/api2/json"
+
+# Default sandbox resource limits
+sandbox_default_cores: 2
+sandbox_default_memory: 2048
+sandbox_default_disk: "8G"
+
+# Default sandbox time-to-live in seconds
+sandbox_default_ttl: 3600
+
+# Watchdog check interval in seconds
+sandbox_watchdog_interval: 60
+
+# System user that runs sandbox operations
+sandbox_viceroy_user: "{{ common_user | default('viceroy') }}"

@@ -1,0 +1,7 @@
+---
+- name: Restart n8n
+  community.docker.docker_compose_v2:
+    project_src: "{{ n8n_compose_dir }}"
+    services:
+      - n8n
+    state: restarted

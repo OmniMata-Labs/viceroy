@@ -1,0 +1,35 @@
+# Role: dns — Technitium DNS Server
+---
+- name: Create DNS data directory
+  ansible.builtin.file:
+    path: "{{ dns_data_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Deploy Technitium DNS container
+  community.docker.docker_container:
+    name: technitium-dns
+    image: "{{ dns_version }}"
+    state: started
+    restart_policy: unless-stopped
+    ports:
+      - "{{ dns_ip }}:{{ dns_port }}:53/udp"
+      - "{{ dns_ip }}:{{ dns_port }}:53/tcp"
+      - "{{ dns_ip }}:{{ dns_web_port }}:5380/tcp"
+    volumes:
+      - "{{ dns_data_dir }}:/etc/dns"
+    env:
+      DNS_SERVER_DOMAIN: "{{ dns_domain }}"
+    memory: 256m
+    cpus: 0.5
+    healthcheck:
+      test: ["CMD", "dig", "@127.0.0.1", "localhost"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    log_driver: json-file
+    log_options:
+      max-size: "10m"
+      max-file: "3"

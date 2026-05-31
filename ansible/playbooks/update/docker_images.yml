@@ -1,0 +1,29 @@
+# Update Docker images
+---
+- name: Update Docker images on services VM
+  hosts: services-vm
+  tasks:
+    - name: Pull latest images
+      community.docker.docker_compose_v2:
+        project_src: /opt/viceroy/docker/services-vm
+        pull: always
+        state: present
+      register: compose_result
+
+    - name: Show updated services
+      ansible.builtin.debug:
+        msg: "{{ compose_result.actions | default([]) }}"
+
+- name: Update Docker images on agents VM
+  hosts: agents-vm
+  tasks:
+    - name: Pull latest images
+      community.docker.docker_compose_v2:
+        project_src: /opt/viceroy/docker/agents-vm
+        pull: always
+        state: present
+      register: compose_result
+
+    - name: Show updated services
+      ansible.builtin.debug:
+        msg: "{{ compose_result.actions | default([]) }}"

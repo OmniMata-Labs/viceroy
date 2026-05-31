@@ -1,0 +1,38 @@
+#cloud-config
+autoinstall:
+  version: 1
+  locale: en_US.UTF-8
+  keyboard:
+    layout: us
+  identity:
+    hostname: viceroy-base
+    username: ubuntu
+    # Password hash for 'ubuntu' — replaced by SSH key during provisioning
+    password: "$6$rounds=4096$randomsalt$disabled"
+  ssh:
+    install-server: true
+    allow-pw: false
+  packages:
+    - curl
+    - wget
+    - git
+    - jq
+    - python3
+    - python3-pip
+    - tmux
+    - htop
+    - chrony
+    - qemu-guest-agent
+    - cloud-init
+    - ca-certificates
+    - gnupg
+    - lsb-release
+    - apt-transport-https
+  storage:
+    layout:
+      name: lvm
+  late-commands:
+    - curtin in-target --target=/target -- systemctl enable qemu-guest-agent
+    - curtin in-target --target=/target -- systemctl disable unattended-upgrades
+    - "echo 'ubuntu ALL=(ALL) NOPASSWD:ALL' > /target/etc/sudoers.d/99-ubuntu"
+    - chmod 440 /target/etc/sudoers.d/99-ubuntu
